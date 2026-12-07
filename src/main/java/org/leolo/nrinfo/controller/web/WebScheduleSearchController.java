@@ -9,10 +9,7 @@ import org.leolo.nrinfo.dto.web.ScheduleEntry;
 import org.leolo.nrinfo.enums.OperatingCharacteristic;
 import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.enums.TrainCategory;
-import org.leolo.nrinfo.model.Schedule;
-import org.leolo.nrinfo.model.ScheduleAssociation;
-import org.leolo.nrinfo.model.ScheduleDetail;
-import org.leolo.nrinfo.model.Tiploc;
+import org.leolo.nrinfo.model.*;
 import org.leolo.nrinfo.service.*;
 import org.leolo.nrinfo.util.CommonUtil;
 import org.leolo.nrinfo.util.ScheduleUtil;
@@ -23,6 +20,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.sql.SQLException;
 import java.text.ParseException;
@@ -45,6 +43,8 @@ public class WebScheduleSearchController {
     private UserPreferenceService userPreferenceService;
     @Autowired
     private UserScheduleService userScheduleService;
+    @Autowired
+    private CurrentUserService currentUserService;
 
     @GetMapping("/schedule_search")
     public String scheduleSearch(Model model) {
@@ -200,5 +200,18 @@ public class WebScheduleSearchController {
                     allowance.toSecondsPart() == 0 ? "" : Constants.HTMLEntity.FRAC_1_2);
         }
 
+    }
+
+    @GetMapping("/schedule/starred")
+    public String getStarredSchedule(Model model, RedirectAttributes redirectAttributes) {
+        //Check login
+        if (!currentUserService.isAuthenticated()) {
+            redirectAttributes.addFlashAttribute(Constants.Model.LOGIN_REDIRECT_DESTINATION, "/report");
+            return "redirect:/login";
+        }
+        log.debug("Listing starred schedule for user #{}", currentUserService.getUserId());
+        List<StarredSchedule> starredSchedules = userScheduleService.getStarredSchedules();
+        model.addAttribute("starredSchedules", starredSchedules);
+        return "schedule/starred_list";
     }
 }

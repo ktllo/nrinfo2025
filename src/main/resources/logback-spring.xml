@@ -6,7 +6,7 @@
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{YYYY-MM-dd HH:mm:ss.SSS} [ %clr(%-20.20thread{20}){Purple} %clr(]){faint} %-5level %clr(%-40.40logger{39}){cyan} %clr(:){faint} %msg%ex{2}%n</pattern>
+            <pattern>%d{YYYY-MM-dd HH:mm:ss.SSS} [ %clr(%-20.20thread{20}){Purple} %clr(]){faint} %-5level %clr(%-40.40logger{39}){cyan} %clr(:){faint} %msg%ex{full}%n</pattern>
             <charset>utf8</charset>
         </encoder>
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">

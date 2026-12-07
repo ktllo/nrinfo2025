@@ -2,10 +2,7 @@ package org.leolo.nrinfo.dao;
 
 import org.leolo.nrinfo.Constants;
 import org.leolo.nrinfo.dto.request.ScheduleSearch;
-import org.leolo.nrinfo.model.Schedule;
-import org.leolo.nrinfo.model.ScheduleAssociation;
-import org.leolo.nrinfo.model.ScheduleDetail;
-import org.leolo.nrinfo.model.SearchParameter;
+import org.leolo.nrinfo.model.*;
 import org.leolo.nrinfo.util.CommonUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -957,6 +954,34 @@ public class ScheduleDao extends BaseDao {
             pstmt.setBytes(2, CommonUtil.uuidToBytes(scheduleId));
             setDate(pstmt, 3, scheduleDate);
             pstmt.executeUpdate();
+        }
+    }
+
+    public List<StarredSchedule> getStarredSchedulesByUserId(int userId) throws SQLException {
+        try (
+                Connection conn = ds.getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(
+                        """
+                            SELECT
+                                schedule_id, schedule_date
+                            FROM
+                                stared_schedule
+                            WHERE
+                                user_id = ?
+                            """
+                )
+        ) {
+            pstmt.setInt(1, userId);
+            List<StarredSchedule> schedules = new ArrayList<>();
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    schedules.add(new StarredSchedule(
+                            CommonUtil.bytesToUUID(rs.getBytes(1)),
+                            rs.getDate(2)
+                    ));
+                }
+            }
+            return schedules;
         }
     }
 }

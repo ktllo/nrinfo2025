@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="/css/main.css">
+    <title>Starred Schedules</title>
+    <script th:replace="~{fragments/basic.html :: jquery}"></script>
+    <script src="/scripts/main.js"></script>
+    <style>
+        div.starred-entry {
+        }
+
+        entry-item {
+            display: flow-root;
+            border: 1px solid black;
+        }
+
+        entry-info {
+            display: flow;
+        }
+    </style>
+    <script th:inline="javascript">
+        var idMap = {
+            /*[# th:if="${starredSchedules!= null && !starredSchedules.empty}"]*/
+            /*[# th:each="starredSchedule : ${starredSchedules}"]*/
+            [[${starredSchedule.hash}]]: {
+                uid: [[${starredSchedule.schedule.trainUid}]],
+                date: [[${starredSchedule.formattedDate}]],
+                starred: true
+            },
+            /*[/]*/
+            /*[/]*/
+        };
+        function toggle_starred(elem) {
+            var id = $(elem).attr("entry-id");
+            console.log("Clicked ID : " + id);
+            console.log("UID:"+idMap[id].uid+";Date:"+idMap[id].date+";Starred:"+idMap[id].starred);
+            //TODO: Impl. toggling
+            if (idMap[id].starred) {
+                //Unstar
+                $.ajax({
+                    url: '/api/schedule/'+idMap[id].uid+'/'+idMap[id].date+'/star',
+                    type: 'DELETE',
+                    success: function () {
+                        idMap[id].starred = false;
+                        $("#star-"+id).attr("src", "/imgs/star_empty.png");
+                    },
+                    error: function () {
+                        alert('An error occurred. Please try again later.');
+                    }
+                });
+            } else {
+                //Restar
+                $.ajax({
+                    url: '/api/schedule/'+idMap[id].uid+'/'+idMap[id].date+'/star',
+                    type: 'PUT',
+                    success: function () {
+                        idMap[id].starred = true;
+                        $("#star-"+id).attr("src", "/imgs/star_filled.png");
+                    },
+                    error: function () {
+                        alert('An error occurred. Please try again later.');
+                    }
+                });
+            }
+        }
+    </script>
+</head>
+<body>
+<h1>Starred Schedules</h1>
+<div th:replace="~{fragments/basic.html :: header}"></div>
+<table th:if="${starredSchedules!= null && !starredSchedules.empty}" class="starred-entry">
+    <tr th:each="starredSchedule : ${starredSchedules}" class="entry-item">
+        <td
+                class="entry-info"
+                style="width: 10%"
+                th:entry-id="${starredSchedule.hash}"
+                th:uid="${starredSchedule.schedule.trainUid}"
+                th:sch-date="${starredSchedule.scheduleDate}"
+                onClick="toggle_starred(this)"
+        >
+            <img th:id="${'star-' + starredSchedule.hash}" height="36" width="36" src="/imgs/star_filled.png">
+        </td>
+        <td class="entry-info" style="width: 10%">
+            <span th:text="${starredSchedule.formattedDate}"></span><br>
+            <span style="font-size: smaller;">(<span th:text="${starredSchedule.dayDiff}"></span>)</span>
+        </td>
+        <td style="width: 37.5%">
+            <span th:text="${starredSchedule.originDepartureTime}"></span>
+            <span th:text="${starredSchedule.originName}"></span>
+        </td>
+        <td style="width: 5%">&#x25B6;</td>
+        <td style="width: 37.5%">
+            <span th:text="${starredSchedule.destinationArrivalTime}"></span>
+            <span th:text="${starredSchedule.destinationName}"></span>
+        </td>
+    </tr>
+</table>
+<div th:unless="${starredSchedules!= null && !starredSchedules.empty}" style="text-align: center; font-size: large;">
+You have not starred any schedules, search for a schedule, and click the star on the title bar.
+</div>
+</body>
+</html>

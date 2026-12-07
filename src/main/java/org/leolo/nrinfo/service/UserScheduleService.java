@@ -4,6 +4,7 @@ import org.leolo.nrinfo.Constants;
 import org.leolo.nrinfo.dao.ScheduleDao;
 import org.leolo.nrinfo.exception.OperationNotPermittedException;
 import org.leolo.nrinfo.model.Schedule;
+import org.leolo.nrinfo.model.StarredSchedule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,8 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
-import java.util.Date;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class UserScheduleService {
@@ -20,9 +20,11 @@ public class UserScheduleService {
     @Autowired private CurrentUserService currentUserService;
     @Autowired private ScheduleDao scheduleDao;
     @Autowired private UserAttributeService userAttributeService;
-
+    @Autowired private TiplocService tiplocService;
 
     private Logger logger = LoggerFactory.getLogger(UserScheduleService.class);
+    @Autowired
+    private ScheduleService scheduleService;
 
     public int getUserStarredScheduleCount() {
         try {
@@ -73,5 +75,40 @@ public class UserScheduleService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public List<StarredSchedule> getStarredSchedules() {
+        if (!currentUserService.isAuthenticated()) {
+            throw new OperationNotPermittedException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+        }
+        List<StarredSchedule> scheduleUUIDs = null;
+        try {
+            scheduleUUIDs = scheduleDao.getStarredSchedulesByUserId(currentUserService.getUserId());
+            Map<UUID, Schedule> scheduleMap = new HashMap<>();
+            for (StarredSchedule starredSchedule : scheduleUUIDs) {
+                if (scheduleMap.containsKey(starredSchedule.getScheduleUUID())) {
+                    starredSchedule.setSchedule(scheduleMap.get(starredSchedule.getScheduleUUID()));
+                } else {
+                    Schedule schedule = scheduleService.getScheduleByUUID(starredSchedule.getScheduleUUID());
+                    starredSchedule.setSchedule(schedule);
+                    scheduleMap.put(starredSchedule.getScheduleUUID(), schedule);
+                }
+                if (!starredSchedule.getStationMap().containsKey(starredSchedule.getOriginDetail().getLocation())) {
+                    starredSchedule.getStationMap().put(
+                            starredSchedule.getOriginDetail().getLocation(),
+                            tiplocService.getDisplayNameByTiplocCode(starredSchedule.getOriginDetail().getLocation())
+                    );
+                }
+                if (!starredSchedule.getStationMap().containsKey(starredSchedule.getDestinationDetail().getLocation())) {
+                    starredSchedule.getStationMap().put(
+                            starredSchedule.getDestinationDetail().getLocation(),
+                            tiplocService.getDisplayNameByTiplocCode(starredSchedule.getDestinationDetail().getLocation())
+                    );
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return scheduleUUIDs;
     }
 }
