@@ -45,6 +45,8 @@ public class WebScheduleSearchController {
     private UserScheduleService userScheduleService;
     @Autowired
     private CurrentUserService currentUserService;
+    @Autowired
+    private UserAttributeService userAttributeService;
 
     @GetMapping("/schedule_search")
     public String scheduleSearch(Model model) {
@@ -211,7 +213,12 @@ public class WebScheduleSearchController {
         }
         log.debug("Listing starred schedule for user #{}", currentUserService.getUserId());
         List<StarredSchedule> starredSchedules = userScheduleService.getStarredSchedules();
+        int maxStar = userAttributeService.getInt(Constants.UserAttributes.MAX_STARRED_SCHEDULE, 0);
         model.addAttribute("starredSchedules", starredSchedules);
+        model.addAttribute("count", starredSchedules.size());
+        model.addAttribute("maxCount", maxStar);
+        double rate = Math.round((starredSchedules.size()*1000.0d)/maxStar)/10.0d;
+        model.addAttribute("rate", rate);
         return "schedule/starred_list";
     }
 }
