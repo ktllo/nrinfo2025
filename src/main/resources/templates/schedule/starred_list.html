@@ -86,14 +86,19 @@
             <span th:text="${starredSchedule.formattedDate}"></span><br>
             <span style="font-size: smaller;">(<span th:text="${starredSchedule.dayDiff}"></span>)</span>
         </td>
-        <td style="width: 37.5%">
+        <td style="width: 35%; text-align: center">
             <span th:text="${starredSchedule.originDepartureTime}"></span>
             <span th:text="${starredSchedule.originName}"></span>
         </td>
         <td style="width: 5%">&#x25B6;</td>
-        <td style="width: 37.5%">
+        <td style="width: 35%; text-align: center">
             <span th:text="${starredSchedule.destinationArrivalTime}"></span>
             <span th:text="${starredSchedule.destinationName}"></span>
+        </td>
+        <td style="width: 5%">
+            <a th:href="${'/schedule/'+starredSchedule.schedule.trainUid+'/'+starredSchedule.formattedDate}">
+                View Schedule
+            </a>
         </td>
     </tr>
 </table>
