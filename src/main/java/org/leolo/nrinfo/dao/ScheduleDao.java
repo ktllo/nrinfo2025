@@ -946,7 +946,7 @@ public class ScheduleDao extends BaseDao {
                 PreparedStatement pstmt = conn.prepareStatement(
                         """
                             DELETE FROM stared_schedule
-                            WHERE user_id = ? AND schedule_id = ?
+                            WHERE user_id = ? AND schedule_id = ? AND schedule_date = ?
                             """
                 )
         ) {
