@@ -1,23 +1,9 @@
 package org.leolo.nrinfo.controller.web;
 
-import org.jetbrains.annotations.NotNull;
 import org.leolo.nrinfo.Constants;
-import org.leolo.nrinfo.controller.ResponseUtil;
-import org.leolo.nrinfo.dto.response.TrainSchedule;
-import org.leolo.nrinfo.dto.response.TrainScheduleEntry;
-import org.leolo.nrinfo.dto.web.ScheduleEntry;
-import org.leolo.nrinfo.enums.OperatingCharacteristic;
-import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.enums.TrainCategory;
-import org.leolo.nrinfo.model.Schedule;
-import org.leolo.nrinfo.model.ScheduleAssociation;
-import org.leolo.nrinfo.model.ScheduleDetail;
-import org.leolo.nrinfo.model.Tiploc;
-import org.leolo.nrinfo.service.ConfigurationService;
-import org.leolo.nrinfo.service.ScheduleService;
-import org.leolo.nrinfo.service.TiplocService;
-import org.leolo.nrinfo.service.UserPreferenceService;
-import org.leolo.nrinfo.util.CommonUtil;
+import org.leolo.nrinfo.model.*;
+import org.leolo.nrinfo.service.*;
 import org.leolo.nrinfo.util.ScheduleUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +12,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.sql.SQLException;
 import java.text.ParseException;
@@ -46,6 +33,12 @@ public class WebScheduleSearchController {
     private ConfigurationService configurationService;
     @Autowired
     private UserPreferenceService userPreferenceService;
+    @Autowired
+    private UserScheduleService userScheduleService;
+    @Autowired
+    private CurrentUserService currentUserService;
+    @Autowired
+    private UserAttributeService userAttributeService;
 
     @GetMapping("/schedule_search")
     public String scheduleSearch(Model model) {
@@ -78,8 +71,6 @@ public class WebScheduleSearchController {
             model.addAttribute("non_tech_message","Requested schedule is outside retaining period");
             return "error_";
         }
-        log.debug("Data is clean");
-        model.addAttribute("message","Not implemented yet");
 
         UUID scheduleUUID = null;
         try {
@@ -169,6 +160,9 @@ public class WebScheduleSearchController {
             model.addAttribute("schedules", scheduleEntries);
             model.addAttribute("hasPass", hasPass);
             model.addAttribute("showPass", userPreferenceService.getBoolean(Constants.UserPreferences.SHOW_SCHEDULE_PASS));
+            model.addAttribute("starred", userScheduleService.isScheduleStarred(searchedSchedule, parsedDate));
+            model.addAttribute("uid", uid);
+            model.addAttribute("date", date);
             return "schedule";
         } catch (SQLException e) {
             log.error("Error while getting schedule - {}", e.getMessage(), e);
@@ -200,5 +194,32 @@ public class WebScheduleSearchController {
                     allowance.toSecondsPart() == 0 ? "" : Constants.HTMLEntity.FRAC_1_2);
         }
 
+    }
+
+    @GetMapping("/schedule/starred")
+    public String getStarredSchedule(Model model, RedirectAttributes redirectAttributes) {
+        //Check login
+        if (!currentUserService.isAuthenticated()) {
+            redirectAttributes.addFlashAttribute(Constants.Model.LOGIN_REDIRECT_DESTINATION, "/report");
+            return "redirect:/login";
+        }
+        log.debug("Listing starred schedule for user #{}", currentUserService.getUserId());
+        List<StarredSchedule> starredSchedules = userScheduleService.getStarredSchedules();
+        int maxStar = userAttributeService.getInt(Constants.UserAttributes.MAX_STARRED_SCHEDULE, 0);
+        model.addAttribute("starredSchedules", starredSchedules);
+        model.addAttribute("count", starredSchedules.size());
+        model.addAttribute("maxCount", maxStar);
+        double rate = Math.round((starredSchedules.size()*1000.0d)/maxStar)/10.0d;
+        model.addAttribute("rate", rate);
+        String displayColor;
+        if (rate > 80d) {
+            displayColor = "red";
+        } else if (rate > 60d) {
+            displayColor = "yellow";
+        } else {
+            displayColor = "green";
+        }
+        model.addAttribute("displayColor", displayColor);
+        return "schedule/starred_list";
     }
 }

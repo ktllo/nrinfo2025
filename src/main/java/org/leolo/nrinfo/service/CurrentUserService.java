@@ -14,8 +14,13 @@ public class CurrentUserService {
 
     @Getter private int userId;
     @Getter private boolean authenticated = false;
+    private Logger logger = LoggerFactory.getLogger(getClass());
 
     public void setUserId(int userId) {
+        logger.info("<CUS> Setting user id to " + userId);
+        if (userId == 0) {
+            return;
+        }
         this.userId = userId;
         this.authenticated = true;
     }

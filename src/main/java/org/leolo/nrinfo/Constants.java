@@ -54,6 +54,10 @@ public class Constants {
         public static final String SHOW_HEADCODE_IN_SEARCH = "schedule_search_show_headcode";
     }
 
+    public static class UserAttributes {
+        public static final String MAX_STARRED_SCHEDULE = "max_stared_sch";
+    }
+
     public static class Configuration {
         public static final String ALLOW_REGISTER = "allow_register";
 
