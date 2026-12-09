@@ -77,7 +77,31 @@ public class UserScheduleService {
         }
     }
 
+    public static final Comparator<StarredSchedule> DEFAULT_STARRED_SCHEDULE_COMPARATOR = Comparator
+            .comparing(StarredSchedule::getScheduleDate)
+            .thenComparing(StarredSchedule::getOriginDepartureTime)
+            .thenComparing(StarredSchedule::getOriginName)
+            .thenComparing(StarredSchedule::getDestinationArrivalTime)
+            .thenComparing(StarredSchedule::getDestinationName)
+            .thenComparing(StarredSchedule::getScheduleUUID);
+
+    public List<StarredSchedule> getStarredSchedules(Comparator<StarredSchedule> sorter) {
+        List<StarredSchedule> starredSchedules = _getStarredSchedules();
+        if (starredSchedules == null || starredSchedules.isEmpty()) {
+            return starredSchedules;
+        }
+        if (sorter == null) {
+            sorter = DEFAULT_STARRED_SCHEDULE_COMPARATOR;
+        }
+        starredSchedules.sort(sorter);
+        return starredSchedules;
+    }
+
     public List<StarredSchedule> getStarredSchedules() {
+        return getStarredSchedules(DEFAULT_STARRED_SCHEDULE_COMPARATOR);
+    }
+
+    private List<StarredSchedule> _getStarredSchedules() {
         if (!currentUserService.isAuthenticated()) {
             throw new OperationNotPermittedException(HttpStatus.UNAUTHORIZED, "Not authenticated");
         }

@@ -1,17 +1,9 @@
 package org.leolo.nrinfo.controller.web;
 
-import org.jetbrains.annotations.NotNull;
 import org.leolo.nrinfo.Constants;
-import org.leolo.nrinfo.controller.ResponseUtil;
-import org.leolo.nrinfo.dto.response.TrainSchedule;
-import org.leolo.nrinfo.dto.response.TrainScheduleEntry;
-import org.leolo.nrinfo.dto.web.ScheduleEntry;
-import org.leolo.nrinfo.enums.OperatingCharacteristic;
-import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.enums.TrainCategory;
 import org.leolo.nrinfo.model.*;
 import org.leolo.nrinfo.service.*;
-import org.leolo.nrinfo.util.CommonUtil;
 import org.leolo.nrinfo.util.ScheduleUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -219,6 +211,15 @@ public class WebScheduleSearchController {
         model.addAttribute("maxCount", maxStar);
         double rate = Math.round((starredSchedules.size()*1000.0d)/maxStar)/10.0d;
         model.addAttribute("rate", rate);
+        String displayColor;
+        if (rate > 80d) {
+            displayColor = "red";
+        } else if (rate > 60d) {
+            displayColor = "yellow";
+        } else {
+            displayColor = "green";
+        }
+        model.addAttribute("displayColor", displayColor);
         return "schedule/starred_list";
     }
 }
