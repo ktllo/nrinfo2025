@@ -70,6 +70,13 @@ public class PerformanceController {
     @RequestMapping("summary")
     public ResponseEntity getNationalPerformanceSummary() {
         log.info("getting national performance summary");
+
+        if (authenticationService.isAuthenticated()) {
+            log.debug("Requested by {}", authenticationService.getUsername());
+        } else {
+            log.info("Requested by anonymous user");
+            return ResponseUtil.buildUnauthorizedResponse();
+        }
         CompletionResult completionResult = null;
         if (genericCacheService.hasEntry(NATIONAL_SUMMARY)) {
             Object obj = genericCacheService.getEntry(NATIONAL_SUMMARY);
@@ -107,6 +114,7 @@ public class PerformanceController {
             log.debug("Requested by {}", authenticationService.getUsername());
         } else {
             log.info("Requested by anonymous user");
+            return ResponseUtil.buildUnauthorizedResponse();
         }
         RealTimePerformanceSnapshot snapshot = realTimePerformanceService.getSnapshot();
         if (snapshot == null) {

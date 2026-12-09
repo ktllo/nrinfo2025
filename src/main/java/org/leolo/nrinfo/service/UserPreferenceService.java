@@ -3,6 +3,7 @@ package org.leolo.nrinfo.service;
 import org.leolo.nrinfo.dao.UserPreferenceDao;
 import org.leolo.nrinfo.model.UserPreference;
 import org.leolo.nrinfo.model.UserPreferenceOption;
+import org.leolo.nrinfo.util.CommonUtil;
 import org.leolo.nrinfo.validator.InputValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +22,7 @@ import java.util.*;
 public class UserPreferenceService {
 
     private Logger log = LoggerFactory.getLogger(UserPreferenceService.class);
-    @Autowired private UserPermissionService userPermissionService;
+    @Autowired private CurrentUserService currentUserService;
     @Autowired private UserPreferenceDao userPreferenceDao;
     @Autowired private PreferenceService preferenceService;
 
@@ -32,7 +33,7 @@ public class UserPreferenceService {
     }
 
     private synchronized void fillCache()  {
-        int userId = userPermissionService.getUserId();
+        int userId = currentUserService.getUserId();
         if (userId == 0) {
             log.warn("User ID is 0");
             userPreferenceMap = new HashMap<>();
@@ -73,7 +74,7 @@ public class UserPreferenceService {
      *         does not exist, the value fails validation, or the update fails
      */
     public boolean updateUserPreference(String preferenceName, String value) {
-        int userId = userPermissionService.getUserId();
+        int userId = currentUserService.getUserId();
         if (userId == 0) {
             log.warn("User ID is 0");
             return false;
@@ -162,27 +163,7 @@ public class UserPreferenceService {
      */
     public boolean getBoolean(String preferenceName, boolean defaultValue) {
         String value = doGetPreference(preferenceName);
-        if (value == null) {
-            return defaultValue;
-        }
-         if (
-                 value.equalsIgnoreCase("true") ||
-                 value.equalsIgnoreCase("yes") ||
-                 value.equalsIgnoreCase("y") ||
-                 value.equalsIgnoreCase("on") ||
-                 value.equals("1")
-         ) {
-             return true;
-         } else if (
-                 value.equalsIgnoreCase("false") ||
-                 value.equalsIgnoreCase("no") ||
-                 value.equalsIgnoreCase("n") ||
-                 value.equalsIgnoreCase("off") ||
-                 value.equals("0")
-         ) {
-             return false;
-         }
-         return defaultValue;
+        return CommonUtil.parseBoolean(value, defaultValue);
     }
 
     /**
