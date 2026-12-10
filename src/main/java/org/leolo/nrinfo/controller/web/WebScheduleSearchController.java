@@ -1,6 +1,7 @@
 package org.leolo.nrinfo.controller.web;
 
 import org.leolo.nrinfo.Constants;
+import org.leolo.nrinfo.enums.OperatingCharacteristic;
 import org.leolo.nrinfo.enums.TrainCategory;
 import org.leolo.nrinfo.model.*;
 import org.leolo.nrinfo.service.*;
@@ -130,6 +131,33 @@ public class WebScheduleSearchController {
             model.addAttribute("schedule_start_date", sdfDateOnly.format(displaySchedule.getStartDate()));
             model.addAttribute("schedule_end_date", sdfDateOnly.format(displaySchedule.getEndDate()));
             model.addAttribute("schedule_runs_day", ScheduleUtil.pettyFormatDaysRunsMasks(displaySchedule.getDaysRun()));
+            //Operational Characteristics
+            ArrayList<String> opChars = new ArrayList<>();
+            boolean isQTrain = false;
+            if (displaySchedule.getOperatingCharacteristics()!=null) {
+                for (char ch : displaySchedule.getOperatingCharacteristics().toCharArray()) {
+                    OperatingCharacteristic oc = OperatingCharacteristic.getByCode(ch);
+                    if (oc != null) {
+                        opChars.add(oc.getDescription());
+                    }
+                    if (ch == 'Q') {
+                        isQTrain = true;
+                    }
+                }
+            }
+            model.addAttribute("opChar", opChars);
+            model.addAttribute("qTrain", isQTrain);
+            model.addAttribute("firstClass", "B".equalsIgnoreCase(displaySchedule.getFirstClass()));
+            model.addAttribute("reservations",
+                    displaySchedule.getReservations() == null
+                    ? "" : displaySchedule.getReservations().toUpperCase()
+            );
+            log.debug("Retail headcode: {}{}", displaySchedule.getOperator(), displaySchedule.getRetailHeadcode());
+            if (displaySchedule.getRetailHeadcode() != null && displaySchedule.getOperator() != null) {
+                model.addAttribute("retailHeadcode", String.format("%s%s", displaySchedule.getOperator(), displaySchedule.getRetailHeadcode()));
+            } else {
+                model.addAttribute("retailHeadcode", null);
+            }
             ArrayList<org.leolo.nrinfo.dto.web.ScheduleEntry> scheduleEntries = new ArrayList<>();
             boolean hasPass = false;
             for (ScheduleDetail scheduleEntry : displaySchedule.getDetailList()) {
