@@ -1,6 +1,7 @@
 package org.leolo.nrinfo.controller.web;
 
 import org.leolo.nrinfo.Constants;
+import org.leolo.nrinfo.enums.OperatingCharacteristic;
 import org.leolo.nrinfo.enums.TrainCategory;
 import org.leolo.nrinfo.model.*;
 import org.leolo.nrinfo.service.*;
@@ -151,6 +152,12 @@ public class WebScheduleSearchController {
                     displaySchedule.getReservations() == null
                     ? "" : displaySchedule.getReservations().toUpperCase()
             );
+            log.debug("Retail headcode: {}{}", displaySchedule.getOperator(), displaySchedule.getRetailHeadcode());
+            if (displaySchedule.getRetailHeadcode() != null && displaySchedule.getOperator() != null) {
+                model.addAttribute("retailHeadcode", String.format("%s%s", displaySchedule.getOperator(), displaySchedule.getRetailHeadcode()));
+            } else {
+                model.addAttribute("retailHeadcode", null);
+            }
             ArrayList<org.leolo.nrinfo.dto.web.ScheduleEntry> scheduleEntries = new ArrayList<>();
             boolean hasPass = false;
             for (ScheduleDetail scheduleEntry : displaySchedule.getDetailList()) {

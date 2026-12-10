@@ -229,6 +229,9 @@
                 <div th:if="${reservations == 'S'}">
                     &#x25c7; Reservation available
                 </div>
+                <div th:if="${retailHeadcode != null}">
+                    Retail headcode is <span th:text="${retailHeadcode}"></span>
+                </div>
             </div>
             <div id="additional_info_always_on">
                 <div th:if="${firstClass}"><span class="number-box">1</span> First class is available on this service</div>
