@@ -5,6 +5,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -80,5 +82,100 @@ public class CommonUtilTest {
                 Arguments.of(" yes"),
                 Arguments.of(" true ")
         );
+    }
+
+    @Test
+    public void testCoalesce() {
+        assertEquals("A", CommonUtil.coalesce("A", "B"));
+        assertEquals("B", CommonUtil.coalesce(null, "B"));
+        assertNull(CommonUtil.coalesce(null, null));
+    }
+
+    @Test
+    public void testLCS() {
+        assertEquals(
+                CommonUtil.longestCommonSubsequence(
+                        Arrays.asList("a", "b", "c"),
+                        Arrays.asList("a", "b")
+                ),
+                Arrays.asList("a", "b")
+        );
+        assertEquals(
+                CommonUtil.longestCommonSubsequence(
+                        Arrays.asList("a b c d e f d g".split(" ")),
+                        Arrays.asList("h a b d g i".split(" "))
+                ),
+                Arrays.asList("a b d g".split(" "))
+        );
+        assertEquals(
+                CommonUtil.longestCommonSubsequence(
+                        Arrays.asList("a b c d e f d g".split(" ")),
+                        Arrays.asList("h a b x d g i".split(" "))
+                ),
+                Arrays.asList("a b d g".split(" "))
+        );
+        assertEquals(
+                CommonUtil.longestCommonSubsequence(
+                        Arrays.asList("h a b d g i".split(" ")),
+                        Arrays.asList("a b c d e f d g".split(" "))
+                ),
+                Arrays.asList("a b d g".split(" "))
+        );
+        assertEquals(
+                CommonUtil.longestCommonSubsequence(
+                        Arrays.asList("h a b x d g i".split(" ")),
+                        Arrays.asList("a b c d e f d g".split(" "))
+                ),
+                Arrays.asList("a b d g".split(" "))
+        );
+        assertThrows(NullPointerException.class, () -> CommonUtil.longestCommonSubsequence(null, null));
+        assertThrows(NullPointerException.class, () -> CommonUtil.longestCommonSubsequence(
+                Arrays.asList("a b d g".split(" ")),
+                        null
+                ));
+    }
+
+    @Test
+    public void testMergeList() {
+        assertEquals(
+                CommonUtil.mergeList(
+                        Arrays.asList("a", "b", "c"),
+                        Arrays.asList("a", "b")
+                ),
+                Arrays.asList("a", "b", "c")
+        );
+        assertEquals(
+                CommonUtil.mergeList(
+                        Arrays.asList("a b c d e f d g".split(" ")),
+                        Arrays.asList("h a b d g i".split(" "))
+                ),
+                Arrays.asList("h a b c d e f d g i".split(" "))
+        );
+        assertEquals(
+                CommonUtil.mergeList(
+                        Arrays.asList("a b c d e f d g".split(" ")),
+                        Arrays.asList("h a b x d g i".split(" "))
+                ),
+                Arrays.asList("h a b x c d e f d g i".split(" "))
+        );
+        assertEquals(
+                CommonUtil.mergeList(
+                        Arrays.asList("h a b d g i".split(" ")),
+                        Arrays.asList("a b c d e f d g".split(" "))
+                ),
+                Arrays.asList("h a b c d e f d g i".split(" "))
+        );
+        assertEquals(
+                CommonUtil.mergeList(
+                        Arrays.asList("h a b x d g i".split(" ")),
+                        Arrays.asList("a b c d e f d g".split(" "))
+                ),
+                Arrays.asList("h a b c x d e f d g i".split(" "))
+        );
+        assertThrows(NullPointerException.class, () -> CommonUtil.mergeList(null, null));
+        assertThrows(NullPointerException.class, () -> CommonUtil.mergeList(
+                Arrays.asList("a b d g".split(" ")),
+                null
+        ));
     }
 }

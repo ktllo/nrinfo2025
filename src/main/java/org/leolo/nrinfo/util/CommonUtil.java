@@ -3,8 +3,8 @@ package org.leolo.nrinfo.util;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.UUID;
+import java.util.*;
+import java.util.function.BiPredicate;
 
 public class CommonUtil {
 
@@ -132,6 +132,73 @@ public class CommonUtil {
         }
         return null;
     }
+    public static <T> List<T> longestCommonSubsequence(List<T> listA, List<T> listB) {
+        return longestCommonSubsequence(listA, listB, Objects::equals);
+    }
+    public static <T> List<T> longestCommonSubsequence(List<T> listA, List<T> listB, BiPredicate<T, T> equals) {
+        if (listA == null || listB == null) {
+            throw new NullPointerException("listA or listB are null");
+        }
+        //Build DP table
+        int dpTable [][] = new int [listA.size()+1][listB.size()+1];
+        for (int i = listA.size()-1; i>=0; i--) {
+            for (int j = listB.size()-1; j>=0; j--) {
+                if (equals.test(listA.get(i), listB.get(j))) {
+                    dpTable[i][j] = dpTable[i+1][j+1] + 1;
+                } else {
+                    dpTable[i][j] = Math.max(dpTable[i+1][j], dpTable[i][j+1]);
+                }
+            }
+        }
+        List<T> resultList = new ArrayList<T>(listA.size()+listB.size());
+        for (int i=0,j=0; i<listA.size() && j< listB.size();) {
+            if (equals.test(listA.get(i), listB.get(j))) {
+                resultList.add(listA.get(i));
+                i++;
+                j++;
+            } else if (dpTable[i+1][j] >= dpTable[i][j+1]) {
+                i++;
+            } else {
+                j++;
+            }
+        }
+        List<T> trimmedList = new ArrayList<>(resultList.size());
+        trimmedList.addAll(resultList);
+        return trimmedList;
+    }
 
+    public static <T> List<T> mergeList(List<T> listA, List<T> listB) {
+        return mergeList(listA, listB, Objects::equals);
+    }
+
+    public static <T> List<T> mergeList(List<T> listA, List<T> listB, BiPredicate<T, T> equals) {
+        if (listA == null || listB == null) {
+            throw new NullPointerException("listA or listB are null");
+        }
+        List<T> lcs = longestCommonSubsequence(listA, listB, equals);
+        List<T> resultList = new ArrayList<>(listA.size()+listB.size()-lcs.size());
+
+        int i = 0, j = 0;
+
+        for (T t : lcs) {
+            while(!equals.test(listB.get(j), t)) {
+                resultList.add(listB.get(j++));
+            }
+            while(!equals.test(listA.get(i), t)) {
+                resultList.add(listA.get(i++));
+            }
+            resultList.add(t);
+            i++;
+            j++;
+        }
+        //Append remaining items
+        while (i < listA.size()) {
+            resultList.add(listA.get(i++));
+        }
+        while (j < listB.size()) {
+            resultList.add(listB.get(j++));
+        }
+        return resultList;
+    }
 
 }
