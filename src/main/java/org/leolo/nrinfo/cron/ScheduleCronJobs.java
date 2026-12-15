@@ -3,17 +3,24 @@ package org.leolo.nrinfo.cron;
 import org.leolo.nrinfo.job.NetworkRailScheduleImportJob;
 import org.leolo.nrinfo.job.ScheduleCacheJob;
 import org.leolo.nrinfo.job.SchedulePruneJob;
+import org.leolo.nrinfo.model.JobRecord;
 import org.leolo.nrinfo.service.ConfigurationService;
 import org.leolo.nrinfo.service.JobService;
 import org.leolo.nrinfo.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 @Service
@@ -29,6 +36,7 @@ public class ScheduleCronJobs {
     private UserService userService;
     @Autowired
     private ConfigurationService configurationService;
+    
 
     @Scheduled(cron = "0 40 3 * * *")
     public void scheduleCronJobs() {
@@ -52,6 +60,36 @@ public class ScheduleCronJobs {
         SchedulePruneJob job = applicationContext.getBean(SchedulePruneJob.class);
         job.setJobOwner(userService.getUserByUsername(configurationService.getString("system_job_runner")).getUserId());
         jobService.queueJob(job);
-
     }
+
+
+    @Scheduled(initialDelay = 120_000, fixedDelay = Long.MAX_VALUE)
+    public void runMissedJobs() {
+        log.info("Checking if there are missed jobs...");
+        //Check build cache
+        JobRecord buildCacheRecord = jobService.getLastSuccessRunTime(ScheduleCacheJob.class);
+        if (buildCacheRecord != null) {
+            Duration deltaT = Duration.between(buildCacheRecord.getFinishedTime().toInstant(), Instant.now());
+            log.debug("deltaT: {}", deltaT);
+            if (deltaT.compareTo(Duration.ofDays(1)) > 0) {
+                log.warn("Cache build missed. Triggering it");
+                buildCache();
+            }
+        } else {
+            log.info("Cache never built, triggering it");
+            buildCache();
+        }
+        //Check schedule Import
+        JobRecord scheduleImportRecord = jobService.getLastSuccessRunTime(NetworkRailScheduleImportJob.class);
+        if (buildCacheRecord != null) {
+            Duration deltaT = Duration.between(scheduleImportRecord.getFinishedTime().toInstant(), Instant.now());
+            log.debug("deltaT: {}", deltaT);
+            if (deltaT.compareTo(Duration.ofDays(1)) > 0) {
+                scheduleCronJobs();
+            }
+        } else {
+            scheduleCronJobs();
+        }
+    }
+
 }

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
 import java.util.Collection;
+import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -118,6 +119,15 @@ public class JobService {
         try {
             return jobDao.searchJobs(searchCriteria);
         } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public JobRecord getLastSuccessRunTime(Class<? extends Job> jobClass) {
+        init();
+        try {
+            return jobDao.getLastSuccessRunTime(jobClass.getName());
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }

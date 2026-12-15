@@ -233,5 +233,34 @@ public class JobDao extends BaseDao{
         return  jobRecord;
     }
 
+    public JobRecord getLastSuccessRunTime(String jobClass) throws SQLException {
+        logger.debug("Getting last success run time for {}", jobClass);
+        try (
+                Connection connection = datasource.getConnection();
+                PreparedStatement ps = connection.prepareStatement(
+                        """
+                            SELECT
+                                *
+                            FROM
+                                job
+                            WHERE
+                                job_class = ?
+                                AND job_status = 'D'
+                            ORDER BY 
+                                finished_time DESC
+                            LIMIT 1
+                            """
+                )
+        ) {
+            ps.setString(1, jobClass);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return parseJobRecord(rs);
+                }
+            }
+        }
+        return null;
+    }
+
 
 }
