@@ -11,10 +11,10 @@ import java.util.Objects;
 public class ScheduleDiffEntry {
 
     public boolean isDifferent() {
-        if (baseDetail == null || overlayDetail == null) {
+        if (baseDetail == null || otherDetail == null) {
             return true;
         }
-        return !baseDetail.equals(overlayDetail);
+        return !baseDetail.equals(otherDetail);
     }
 
     private String tiplocCode;
@@ -25,7 +25,7 @@ public class ScheduleDiffEntry {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     private EntryDetail baseDetail;
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    private EntryDetail overlayDetail;
+    private EntryDetail otherDetail;
 
 
     @Getter

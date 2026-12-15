@@ -556,4 +556,57 @@ public class ScheduleController {
         return ResponseEntity.ok(scheduleDiff);
     }
 
+    @RequestMapping(
+            value = "diff",
+            method = RequestMethod.POST
+    )
+    public ResponseEntity<?> diff(
+            @RequestBody org.leolo.nrinfo.dto.request.ScheduleDiff diff,
+            @RequestParam(value = "mode", required = false, defaultValue = "") String mode
+    ) {
+        if (!diff.validate()) {
+            return ResponseUtil.buildBadRequestResponse("Invalid format");
+        }
+        Date baseDate = null;
+        Date otherDate = null;
+        try {
+            baseDate = new SimpleDateFormat("yyyy-MM-dd").parse(diff.getBaseDate());
+            otherDate = new SimpleDateFormat("yyyy-MM-dd").parse(diff.getOtherDate());
+        } catch (ParseException e) {
+            //Bad input
+            return ResponseUtil.buildBadRequestResponse("Invalid date format");
+        }
+        UUID baseUUID = null;
+        UUID otherUUID = null;
+        try {
+            baseUUID = scheduleService.getScheduleUUID(diff.getBaseUid(), baseDate);
+            otherUUID = scheduleService.getScheduleUUID(diff.getOtherUid(), otherDate);
+        } catch (SQLException e) {
+            log.error("Error while getting schedule UUID - {}", e.getMessage(), e);
+            return ResponseUtil.buildFullErrorResponse("Database error", "There are issue retrieving data. Try again later.");
+        }
+        if (baseUUID == null) {
+            return ResponseUtil.buildBadRequestResponse("Cannot find base schedule");
+        }
+        if (otherUUID == null) {
+            return ResponseUtil.buildBadRequestResponse("Cannot find other schedule");
+        }
+
+        ScheduleDiff scheduleDiff = null;
+        try {
+            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, otherUUID);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } catch (NullPointerException e) {
+            log.warn("Seems that the schedule does not exist");
+            return ResponseUtil.buildNotFoundResponse();
+        }
+        if ("simple".equalsIgnoreCase(mode)) {
+            scheduleDiff.setLocations(scheduleDiff.getLocations().stream().filter(
+                    ScheduleDiffEntry::isDifferent
+            ).collect(Collectors.toList()));
+        }
+        return ResponseEntity.ok(scheduleDiff);
+    }
+
 }

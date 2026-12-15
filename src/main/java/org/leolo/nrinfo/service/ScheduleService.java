@@ -12,7 +12,6 @@ import org.leolo.nrinfo.dto.response.TrainScheduleEntry;
 import org.leolo.nrinfo.dto.response.TrainScheduleSummary;
 import org.leolo.nrinfo.dto.response.schedule.ScheduleDiff;
 import org.leolo.nrinfo.dto.response.schedule.ScheduleDiffEntry;
-import org.leolo.nrinfo.dto.web.ScheduleEntry;
 import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.enums.TrainCategory;
 import org.leolo.nrinfo.model.ScheduleAssociation;
@@ -28,7 +27,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import scala.Tuple2;
 
-import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.text.SimpleDateFormat;
@@ -658,21 +656,21 @@ public class ScheduleService {
         return entry;
     }
 
-    public ScheduleDiff getScheduleDifference(UUID base, UUID overlay) throws SQLException {
-        if (base == null || overlay == null) {
+    public ScheduleDiff getScheduleDifference(UUID base, UUID other) throws SQLException {
+        if (base == null || other == null) {
             throw new NullPointerException();
         }
         ScheduleDiff diff = new ScheduleDiff();
         org.leolo.nrinfo.model.Schedule baseSchedule;
         org.leolo.nrinfo.model.Schedule overlaySchedule;
         baseSchedule = getScheduleByUUID(base);
-        overlaySchedule = getScheduleByUUID(overlay);
+        overlaySchedule = getScheduleByUUID(other);
         if (baseSchedule == null || overlaySchedule == null) {
             log.warn("No schedule found for base or overlay");
             throw new NullPointerException();
         }
         diff.setBaseSummary(fillSummary(baseSchedule));
-        diff.setOverlaySummary(fillSummary(overlaySchedule));
+        diff.setOtherSummary(fillSummary(overlaySchedule));
         List<String> basePoints = getTimingPoints(baseSchedule);
         List<String> overlayPoints = getTimingPoints(overlaySchedule);
         if (basePoints.equals(overlayPoints)) {
@@ -692,7 +690,7 @@ public class ScheduleService {
                     scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
                 }
                 scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry));
-                scheduleDiffEntry.setOverlayDetail(fillEntryDiffEntryDetail(overlayEntry));
+                scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry));
                 diff.getLocations().add(scheduleDiffEntry);
             }
         } else {
@@ -718,7 +716,7 @@ public class ScheduleService {
                 }
                 if (overlayEntry != null) {
                     overlayIdx++;
-                    scheduleDiffEntry.setOverlayDetail(fillEntryDiffEntryDetail(overlayEntry));
+                    scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry));
                     if (baseEntry == null) {
                         Tiploc tiploc = tiplocService.getTiplocByTiplocCode(overlayEntry.getLocation());
                         if (tiploc == null) {

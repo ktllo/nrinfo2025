@@ -13,7 +13,7 @@ public class ScheduleDiff {
 
 
     private TrainScheduleSummary baseSummary;
-    private TrainScheduleSummary overlaySummary;
+    private TrainScheduleSummary otherSummary;
 
     private List<ScheduleDiffEntry> locations = new ArrayList<>();
 }
