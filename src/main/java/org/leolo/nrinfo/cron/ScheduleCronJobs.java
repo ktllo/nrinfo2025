@@ -40,11 +40,16 @@ public class ScheduleCronJobs {
 
     @Scheduled(cron = "0 40 3 * * *")
     public void scheduleCronJobs() {
+        scheduleCronJobs(false);
+    }
+
+    public void scheduleCronJobs(boolean rebuildCache) {
         NetworkRailScheduleImportJob job = applicationContext.getBean(NetworkRailScheduleImportJob.class);
         job.setJobOwner(userService.getUserByUsername(configurationService.getString("system_job_runner")).getUserId());
         String url = String.format(NetworkRailScheduleImportJob.DIFF_URL, new SimpleDateFormat("EEE").format(new Date()).toLowerCase());
         log.info("Job url: {}", url);
         job.setUrl(url);
+        job.setRebuildCache(rebuildCache);
         jobService.queueJob(job);
     }
 
@@ -70,8 +75,8 @@ public class ScheduleCronJobs {
         JobRecord buildCacheRecord = jobService.getLastSuccessRunTime(ScheduleCacheJob.class);
         if (buildCacheRecord != null) {
             Duration deltaT = Duration.between(buildCacheRecord.getFinishedTime().toInstant(), Instant.now());
-            log.debug("deltaT: {}", deltaT);
-            if (deltaT.compareTo(Duration.ofDays(1)) > 0) {
+            log.debug("Last cache build was finished {} ago", deltaT);
+            if (deltaT.compareTo(Duration.ofHours(12)) > 0) {
                 log.warn("Cache build missed. Triggering it");
                 buildCache();
             }
@@ -83,12 +88,12 @@ public class ScheduleCronJobs {
         JobRecord scheduleImportRecord = jobService.getLastSuccessRunTime(NetworkRailScheduleImportJob.class);
         if (buildCacheRecord != null) {
             Duration deltaT = Duration.between(scheduleImportRecord.getFinishedTime().toInstant(), Instant.now());
-            log.debug("deltaT: {}", deltaT);
+            log.debug("Last partial schedule update was finished {} ago", deltaT);
             if (deltaT.compareTo(Duration.ofDays(1)) > 0) {
-                scheduleCronJobs();
+                scheduleCronJobs(true);
             }
         } else {
-            scheduleCronJobs();
+            scheduleCronJobs(true);
         }
     }
 
