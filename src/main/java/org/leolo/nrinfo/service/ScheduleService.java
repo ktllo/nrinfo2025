@@ -18,6 +18,7 @@ import org.leolo.nrinfo.model.ScheduleAssociation;
 import org.leolo.nrinfo.model.ScheduleDetail;
 import org.leolo.nrinfo.model.Tiploc;
 import org.leolo.nrinfo.util.CommonUtil;
+import org.leolo.nrinfo.util.DateUtil;
 import org.leolo.nrinfo.util.DummyDurationFormatter;
 import org.leolo.nrinfo.util.MiscUtil;
 import org.slf4j.Logger;
@@ -545,6 +546,10 @@ public class ScheduleService {
     }
 
     public TrainScheduleSummary fillSummary(org.leolo.nrinfo.model.Schedule schedule) throws SQLException {
+        return fillSummary(schedule, JSON_DIFF_TIME_FORMATTER);
+    }
+
+    public TrainScheduleSummary fillSummary(org.leolo.nrinfo.model.Schedule schedule, ScheduleDiffTimeFormatter formatter) throws SQLException {
         TrainScheduleSummary trainSchedule = new TrainScheduleSummary();
         TreeSet<String> tiplocs = new TreeSet<>();
         for (ScheduleDetail sd: schedule.getDetailList()) {
@@ -563,14 +568,14 @@ public class ScheduleService {
             trainSchedule.setOriginDisplayName(tiplocService.getDisplayNameByTiplocCode(trainSchedule.getOrigin()));
             trainSchedule.setDestinationDisplayName(tiplocService.getDisplayNameByTiplocCode(trainSchedule.getDestination()));
             if (firstLocation.getPublicDepartureTime() == null) {
-                trainSchedule.setDepartureTime(fullTime.format(firstLocation.getDepartureTime()));
+                trainSchedule.setDepartureTime(formatter.formatTime(firstLocation.getDepartureTime()));
             } else {
-                trainSchedule.setDepartureTime(fullTime.format(firstLocation.getPublicDepartureTime()));
+                trainSchedule.setDepartureTime(formatter.formatTime(firstLocation.getPublicDepartureTime()));
             }
             if (lastLocation.getPublicArrivalTime() == null) {
-                trainSchedule.setArrivalTime(fullTime.format(lastLocation.getArrivalTime()));
+                trainSchedule.setArrivalTime(formatter.formatTime(lastLocation.getArrivalTime()));
             } else {
-                trainSchedule.setArrivalTime(fullTime.format(lastLocation.getPublicArrivalTime()));
+                trainSchedule.setArrivalTime(formatter.formatTime(lastLocation.getPublicArrivalTime()));
             }
         }
         trainSchedule.setSignalHeadcode(schedule.getSignalHeadcode());
@@ -656,7 +661,7 @@ public class ScheduleService {
         return entry;
     }
 
-    public ScheduleDiff getScheduleDifference(UUID base, UUID other) throws SQLException {
+    public ScheduleDiff getScheduleDifference(UUID base, UUID other, ScheduleDiffTimeFormatter formatter) throws SQLException {
         if (base == null || other == null) {
             throw new NullPointerException();
         }
@@ -669,8 +674,8 @@ public class ScheduleService {
             log.warn("No schedule found for base or overlay");
             throw new NullPointerException();
         }
-        diff.setBaseSummary(fillSummary(baseSchedule));
-        diff.setOtherSummary(fillSummary(overlaySchedule));
+        diff.setBaseSummary(fillSummary(baseSchedule, WEB_DIFF_TIME_FORMATTER));
+        diff.setOtherSummary(fillSummary(overlaySchedule, WEB_DIFF_TIME_FORMATTER));
         List<String> basePoints = getTimingPoints(baseSchedule);
         List<String> overlayPoints = getTimingPoints(overlaySchedule);
         if (basePoints.equals(overlayPoints)) {
@@ -689,8 +694,8 @@ public class ScheduleService {
                     scheduleDiffEntry.setCrsCode(tiploc.getCrsCode());
                     scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
                 }
-                scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry));
-                scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry));
+                scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry, formatter));
+                scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry, formatter));
                 diff.getLocations().add(scheduleDiffEntry);
             }
         } else {
@@ -711,12 +716,12 @@ public class ScheduleService {
                         scheduleDiffEntry.setCrsCode(tiploc.getCrsCode());
                         scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
                     }
-                    scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry));
+                    scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry, formatter));
                     baseIdx++;
                 }
                 if (overlayEntry != null) {
                     overlayIdx++;
-                    scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry));
+                    scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry, formatter));
                     if (baseEntry == null) {
                         Tiploc tiploc = tiplocService.getTiplocByTiplocCode(overlayEntry.getLocation());
                         if (tiploc == null) {
@@ -757,17 +762,16 @@ public class ScheduleService {
         return list;
     }
 
-    private ScheduleDiffEntry.EntryDetail fillEntryDiffEntryDetail(ScheduleDetail detail) {
+    private ScheduleDiffEntry.EntryDetail fillEntryDiffEntryDetail(ScheduleDetail detail, ScheduleDiffTimeFormatter formatter) {
         ScheduleDiffEntry.EntryDetail diffEntry = new ScheduleDiffEntry.EntryDetail();
 
         //WTT
-        diffEntry.setWttArrivalTime(CommonUtil.formatTime(detail.getArrivalTime(), true));
-        diffEntry.setWttPassTime(CommonUtil.formatTime(detail.getPassTime(), true));
-        diffEntry.setWttDepartureTime(CommonUtil.formatTime(detail.getDepartureTime(), true));
-
+        diffEntry.setWttArrivalTime(formatter.formatTime(detail.getArrivalTime()));
+        diffEntry.setWttPassTime(formatter.formatTime(detail.getPassTime()));
+        diffEntry.setWttDepartureTime(formatter.formatTime(detail.getDepartureTime()));
         //GBTT
-        diffEntry.setGbttArrivalTime(CommonUtil.formatTime(detail.getPublicArrivalTime(), true));
-        diffEntry.setGbttDepartureTime(CommonUtil.formatTime(detail.getPublicDepartureTime(), true));
+        diffEntry.setGbttArrivalTime(formatter.formatTime(detail.getPublicArrivalTime()));
+        diffEntry.setGbttDepartureTime(formatter.formatTime(detail.getPublicDepartureTime()));
 
         //Line/Path
         diffEntry.setPath(detail.getPath());
@@ -775,12 +779,45 @@ public class ScheduleService {
         diffEntry.setLine(detail.getLine());
 
         //Allowance
-        diffEntry.setEngineeringAllowance(CommonUtil.formatTime(detail.getEngineeringAllowance(), false));
-        diffEntry.setPerformanceAllowance(CommonUtil.formatTime(detail.getPerformanceAllowance(), false));
-        diffEntry.setPathingAllowance(CommonUtil.formatTime(detail.getPathingAllowance(), false));
+        diffEntry.setEngineeringAllowance(formatter.formatAllowance(detail.getEngineeringAllowance()));
+        diffEntry.setPathingAllowance(formatter.formatAllowance(detail.getPathingAllowance()));
+        diffEntry.setPerformanceAllowance(formatter.formatAllowance(detail.getPerformanceAllowance()));
+
 
         return diffEntry;
     }
 
+    public static interface ScheduleDiffTimeFormatter {
 
+        String formatTime(Duration duration);
+        String formatAllowance(Duration duration);
+
+    }
+
+    public static final ScheduleDiffTimeFormatter JSON_DIFF_TIME_FORMATTER = new ScheduleDiffTimeFormatter() {
+        @Override
+        public String formatTime(Duration duration) {
+            return CommonUtil.formatTime(duration, true);
+        }
+
+        @Override
+        public String formatAllowance(Duration duration) {
+            return CommonUtil.formatTime(duration, false);
+        }
+    };
+
+    public static final ScheduleDiffTimeFormatter WEB_DIFF_TIME_FORMATTER = new ScheduleDiffTimeFormatter() {
+        @Override
+        public String formatTime(Duration duration) {
+            return DateUtil.formatScheduleTime(duration);
+        }
+
+        @Override
+        public String formatAllowance(Duration duration) {
+            if (duration == null) {
+                return "";
+            }
+            return String.format("%s%s", duration.toMinutes()>0?duration.toMinutes():"", duration.toSecondsPart()==0?"":"½");
+        }
+    };
 }

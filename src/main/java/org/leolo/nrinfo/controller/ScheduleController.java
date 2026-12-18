@@ -541,7 +541,7 @@ public class ScheduleController {
         }
         ScheduleDiff scheduleDiff = null;
         try {
-            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, overlayUUID);
+            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, overlayUUID, ScheduleService.JSON_DIFF_TIME_FORMATTER);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } catch (NullPointerException e) {
@@ -594,7 +594,7 @@ public class ScheduleController {
 
         ScheduleDiff scheduleDiff = null;
         try {
-            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, otherUUID);
+            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, otherUUID, ScheduleService.JSON_DIFF_TIME_FORMATTER);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } catch (NullPointerException e) {

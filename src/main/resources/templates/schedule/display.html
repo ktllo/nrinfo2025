@@ -232,6 +232,10 @@
                 <div th:if="${retailHeadcode != null}">
                     Retail headcode is <span th:text="${retailHeadcode}"></span>
                 </div>
+
+                <div th:if="${overlay}">
+                    This is an overlay schedule. <a th:href="|/schedule/${uid}/${date}/diff|">Show the difference between base schedule.</a>
+                </div>
             </div>
             <div id="additional_info_always_on">
                 <div th:if="${firstClass}"><span class="number-box">1</span> First class is available on this service</div>
@@ -239,6 +243,16 @@
             <div id="additional_info_control" onclick="toggle_additional_info();" style="font-size: smaller">
                 Show additional information
             </div>
+        </div>
+    </div>
+
+    <div style="padding: 10px" th:if="${non_tech_message != null && !non_tech_message.empty}">
+        <div class="container" th:text="${non_tech_message}"></div>
+    </div>
+
+    <div style="padding: 10px" th:if="${cancelled}">
+        <div class="container">
+            This train has been cancelled today. The schedule shown below is the usual schedule.
         </div>
     </div>
 

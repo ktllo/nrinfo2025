@@ -1,5 +1,6 @@
 package org.leolo.nrinfo.dto.response.schedule;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
 import lombok.Setter;
@@ -59,6 +60,11 @@ public class ScheduleDiffEntry {
         @Override
         public int hashCode() {
             return Objects.hash(wttArrivalTime, wttDepartureTime, wttPassTime, gbttArrivalTime, gbttDepartureTime, line, path, platform, pathingAllowance, performanceAllowance, engineeringAllowance);
+        }
+
+        @JsonIgnore
+        public boolean isPass() {
+            return wttPassTime!=null;
         }
     }
 

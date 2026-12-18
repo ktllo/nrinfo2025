@@ -1,10 +1,18 @@
 package org.leolo.nrinfo.util;
 
+import org.leolo.nrinfo.model.Schedule;
+
 import java.sql.Time;
 import java.time.Duration;
 import java.util.ArrayList;
 
 public class ScheduleUtil {
+
+    //Dummy constructor
+    private ScheduleUtil(){
+
+    }
+
     public static Time parseTime(String time) {
         if (time == null || time.isEmpty()) {
             return null;
@@ -160,5 +168,21 @@ public class ScheduleUtil {
             return parseInt(str.substring(1));
         }
         return Integer.parseInt(str);
+    }
+
+    /**
+     * Check is the given schedule an overlay.
+     *
+     * <p>
+     *     A schedule is considered to be an overlay if the STP indicator is either <code>O</code> or <code>C</code>.
+     * </p>
+     * @param schedule The schedule to be checked
+     * @return <code>true</code> if the schedule is an overlay
+     */
+    public static boolean isOverlay(Schedule schedule) {
+        if (schedule == null) {
+            return false;
+        }
+        return "O".equals(schedule.getStpIndicator()) || "C".equals(schedule.getStpIndicator());
     }
 }
