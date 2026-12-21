@@ -12,7 +12,6 @@ public class DummyDurationFormatter {
 
     private static Logger log = LoggerFactory.getLogger(DummyDurationFormatter.class);
 
-    @Deprecated
     public String format(Duration duration) {
         return String.format("%02d:%02d:%02d", duration.toHoursPart(), duration.toMinutesPart(), duration.toSecondsPart());
     }
@@ -29,7 +28,6 @@ public class DummyDurationFormatter {
         }
 //        log.debug("BaseDate: {}, time: {}", baseDate, duration);
         if (duration.compareTo(Duration.ofDays(1)) >= 0) {
-            log.debug("ADDDAY - BaseDate: {}, time: {}", baseDate, duration);
             //It is actually on next day
             baseDate = Date.from(baseDate.toInstant().plus(1, ChronoUnit.DAYS));
         }

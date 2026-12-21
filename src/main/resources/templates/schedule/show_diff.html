@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="/css/main.css">
+    <title th:text="${title}"></title>
+    <script th:replace="~{fragments/basic.html :: jquery}"></script>
+    <script th:replace="~{fragments/basic.html :: jqueryUI}"></script>
+    <script language="JavaScript" src="/lib/moment.js"></script>
+    <script src="/scripts/main.js"></script>
+    <script>
+        function toggle_additional_info() {
+            if ($('#additional_info').is(':hidden')) {
+                $('#additional_info').show();
+                $('#additional_info_control').text('Hide additional info');
+            } else {
+                $('#additional_info').hide();
+                $('#additional_info_control').text('Show additional info');
+            }
+        }
+    </script>
+    <script th:if="${hasPass}">
+        function toggle_pass() {
+            if ($('#toggle_pass_type').text() === 'Hide') {
+                $('#toggle_pass_type').text('Show');
+                $('.pass').hide()
+            } else {
+                $('#toggle_pass_type').text('Hide');
+                $('.pass').show()
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        div.container {
+            border: 1px solid orange;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        #schedule_table th {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .pass {
+            font-style: italic;
+            color: darkgray;
+            /*
+            display: none;
+             */
+        }
+
+        tr.schedule_entry {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid orange;
+            border-top: 1px solid orange;
+        }
+
+        span.crs {
+            font-size: small;
+            border: 1px solid salmon;
+            padding: 1px;
+        }
+        span.line {
+            font-size: small;
+            border: 1px solid red;
+            padding: 1px;
+        }
+        span.path {
+            font-size: small;
+            border: 1px solid blue;
+            padding: 1px;
+        }
+
+        span.allowance {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid black;
+            color: black;
+            width: 2em;
+            height: 2em;
+            margin: 0.5ex;
+        }
+
+        span.engallowance {
+            /* Box time */
+            border-radius: 0;
+        }
+
+        span.pathallowance {
+            /* Circle Time */
+            border-radius: 50%;
+        }
+
+        span.perfallowance {
+            /* Diamond Time */
+            transform: rotate(45deg);
+        }
+
+        span.perfallowance span {
+            transform: rotate(-45deg);
+        }
+
+        th abbr {
+            font-size: small;
+            font-variant-caps: all-small-caps;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background-color: lightgray;
+            z-index: 1;
+        }
+
+        td.r_border {
+            border-right: 1px solid black;
+        }
+
+        td.dtime {
+            text-align: center;
+        }
+
+        .number-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.25em;
+            height: 1.25em;
+            background: #000;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .r-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.25em;
+            height: 1.25em;
+            /*background: #fff;*/
+            color: #000;
+            border: 1px solid #000;
+            font-weight: bold;
+        }
+
+        .changed {
+            color: red !important;
+            font-weight: bold;
+        }
+
+        .basesch {
+            background-color: lightcyan;
+        }
+
+        .othsch {
+            background-color: lightpink;
+        }
+
+        tr.baseOrOther {
+            font-size: small;
+        }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/basic.html :: header}"></div>
+<h1>
+    <span th:text="${headcode}"></span> <span th:text="${originDepartTime}"></span>
+    <span th:text="${origin}"></span> to <span th:text="${destination}"></span>
+</h1>
+<div>
+    <a th:href="|/schedule/${uid}/${date}|">&lt; Back to schedule page</a>
+</div>
+<div style="display: flex;" class="basesch">
+    <div style="flex: 1;">
+        <h3 style="width: 100%;">Base Schedule</h3>
+        <div style="padding: 0 10px 10px;">
+            <div id="additional_info_container_base" class="container">
+                <div>
+                    <span th:text="${base_train_category}"></span>
+                    <span th:text='${base_train_category != null?" service operated by ":"Operated by "}'></span>
+                    <span th:text="${base_operator}"></span>
+                </div>
+                <div th:if="${base_one_day_schedule}">
+                    Runs on <span th:text="${base_schedule_start_date}"></span> only
+                </div>
+                <div th:unless="${base_one_day_schedule}">
+                    Runs on <span th:text="${base_schedule_start_date}"></span> to <span th:text="${base_schedule_end_date}"></span>
+                </div>
+                <div th:text="${base_schedule_runs_day}"></div>
+                <th:block th:each="och : ${base_opChar}">
+                    <div th:text="${och}"></div>
+                </th:block>
+                <div th:if="${base_reservations == 'A'}">
+                    <span class="r-box">R</span> Reservation compulsory
+                </div>
+                <div th:if="${base_reservations == 'R'}">
+                    <span class="number-box">R</span> Reservation recommended
+                </div>
+                <div th:if="${base_reservations == 'S'}">
+                    &#x25c7; Reservation available
+                </div>
+                <div th:if="${base_retailHeadcode != null}">
+                    Retail headcode is <span th:text="${base_retailHeadcode}"></span>
+                </div>
+                <div th:if="${base_firstClass}">
+                    <span class="number-box">1</span> First class is available on this service
+                </div>
+            </div>
+        </div>
+    </div>
+    <div style="flex: 1;" class="othsch">
+        <h3 style="width: 100%;">Overlay Schedule</h3>
+        <div style="padding: 0 10px 10px;">
+            <div id="additional_info_container_other" class="container">
+                <div>
+                    <span th:text="${other_train_category}"></span>
+                    <span th:text='${other_train_category != null?" service operated by ":"Operated by "}'></span>
+                    <span th:text="${other_operator}"></span>
+                </div>
+                <div th:if="${other_one_day_schedule}">
+                    Runs on <span th:text="${other_schedule_start_date}"></span> only
+                </div>
+                <div th:unless="${other_one_day_schedule}">
+                    Runs on <span th:text="${other_schedule_start_date}"></span> to <span th:text="${other_schedule_end_date}"></span>
+                </div>
+                <div th:text="${other_schedule_runs_day}"></div>
+                <th:block th:each="och : ${other_opChar}">
+                    <div th:text="${och}"></div>
+                </th:block>
+                <div th:if="${other_reservations == 'A'}">
+                    <span class="r-box">R</span> Reservation compulsory
+                </div>
+                <div th:if="${other_reservations == 'R'}">
+                    <span class="number-box">R</span> Reservation recommended
+                </div>
+                <div th:if="${other_reservations == 'S'}">
+                    &#x25c7; Reservation available
+                </div>
+                <div th:if="${other_retailHeadcode != null}">
+                    Retail headcode is <span th:text="${other_retailHeadcode}"></span>
+                </div>
+                <div th:if="${other_firstClass}">
+                    <span class="number-box">1</span> First class is available on this service
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<table style="width: 100%;" id="schedule_table">
+    <thead>
+    <tr>
+        <th colspan="4">Location</th>
+        <th colspan="4">GBTT</th>
+        <th colspan="4">WTT</th>
+        <th colspan="6">Allowance</th>
+    </tr>
+    <tr>
+        <th colspan="2">&nbsp;</th>
+        <th colspan="2">Platform</th>
+        <th colspan="2">Arrival</th>
+        <th colspan="2">Departure</th>
+        <th colspan="2">Arrival</th>
+        <th colspan="2">Departure</th>
+        <th colspan="2"><abbr title="Engineering">Eng.</abbr></th>
+        <th colspan="2"><abbr title="Pathing">Path</abbr></th>
+        <th colspan="2"><abbr title="Performance">Perf.</abbr></th>
+    </tr>
+    <tr class="baseOrOther">
+        <th colspan="2">&nbsp;</th>
+        <th>Base</th>
+        <th>Overlay</th>
+        <th>Base</th>
+        <th>Overlay</th>
+        <th>Base</th>
+        <th>Overlay</th>
+        <th>Base</th>
+        <th>Overlay</th>
+        <th>Base</th>
+        <th>Overlay</th>
+        <th colspan="6">&nbsp;</th>
+    </tr>
+    </thead>
+    <tbody>
+        <tr th:each="loc : ${scheduleDiff.getLocations()}" th:classappend="${loc.different?'changed':''}" class="schedule_entry">
+            <td><span th:text="${loc.displayName}" style="font-size: large"></span></td>
+            <td>
+                <span th:if="${loc.crsCode!=null}" th:text="${loc.crsCode}" class="crs"></span>
+            </td>
+
+            <td class="basesch" th:if="${loc.baseDetail != null}">
+                <span th:if="${loc.baseDetail.path!=null}">
+                    <span th:text="${loc.baseDetail.path}" class="path"></span>
+                    <span th:if="${loc.baseDetail.platform != null || loc.baseDetail.line != null}">&#x25B6;</span>
+                </span>
+                <span th:text="${loc.baseDetail.platform}"></span>
+                <span th:if="${loc.baseDetail.line!=null}">
+                    <span th:if="${loc.baseDetail.platform != null}">&#x25B6;</span>
+                    <span th:text="${loc.baseDetail.line}" class="line"></span>
+                </span>
+            </td>
+            <td th:unless="${loc.baseDetail != null}" class="basesch">&nbsp;</td>
+            <td class="r_border othsch" th:if="${loc.otherDetail != null}">
+                <span th:if="${loc.otherDetail.path!=null}">
+                    <span th:text="${loc.otherDetail.path}" class="path"></span>
+                    <span th:if="${loc.otherDetail.platform != null || loc.otherDetail.line != null}">&#x25B6;</span>
+                </span>
+                <span th:text="${loc.otherDetail.platform}"></span>
+                <span th:if="${loc.otherDetail.line!=null}">
+                    <span th:if="${loc.otherDetail.platform != null}">&#x25B6;</span>
+                    <span th:text="${loc.otherDetail.line}" class="line"></span>
+                </span>
+            </td>
+            <td th:unless="${loc.otherDetail != null}" class="r_border othsch">&nbsp;</td>
+
+            <td th:if="${loc.baseDetail != null}" class="dtime basesch"><span th:text="${loc.baseDetail.gbttArrivalTime}"></span></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null}" class="dtime othsch"><span th:text="${loc.otherDetail.gbttArrivalTime}"></span></td>
+            <td th:unless="${loc.otherDetail != null}" class="dtime othsch">&nbsp;</td>
+            <td th:if="${loc.baseDetail != null}" class="dtime basesch"><span th:text="${loc.baseDetail.gbttDepartureTime}"></span></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null}" class="r_border dtime othsch"><span th:text="${loc.otherDetail.gbttDepartureTime}"></span></td>
+            <td th:unless="${loc.otherDetail != null}" class="r_border dtime othsch">&nbsp;</td>
+
+            <td th:if="${loc.baseDetail != null && !loc.baseDetail.pass}" class="dtime basesch"><span th:text="${loc.baseDetail.wttArrivalTime}"></span></td>
+            <td th:if="${loc.baseDetail != null && loc.baseDetail.pass}" class="dtime basesch pass"><span>pass</span></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null && !loc.otherDetail.pass}" class="dtime othsch"><span th:text="${loc.otherDetail.wttArrivalTime}"></span></td>
+            <td th:if="${loc.otherDetail != null && loc.otherDetail.pass}" class="dtime othsch pass"><span>pass</span></td>
+            <td th:unless="${loc.otherDetail != null}" class="dtime othsch">&nbsp;</td>
+            <td th:if="${loc.baseDetail != null && !loc.baseDetail.pass}" class="dtime basesch"><span th:text="${loc.baseDetail.wttDepartureTime}"></span></td>
+            <td th:if="${loc.baseDetail != null && loc.baseDetail.pass}" class="dtime basesch pass"><span th:text="${loc.baseDetail.wttPassTime}"></span></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null && !loc.otherDetail.pass}" class="r_border dtime othsch"><span th:text="${loc.otherDetail.wttDepartureTime}"></span></td>
+            <td th:if="${loc.otherDetail != null && loc.otherDetail.pass}" class="r_border dtime othsch pass"><span th:text="${loc.otherDetail.wttPassTime}"></span></td>
+            <td th:unless="${loc.otherDetail != null}" class="r_border dtime othsch">&nbsp;</td>
+
+
+            <td th:if="${loc.baseDetail != null}" class="dtime basesch" th:text="${loc.baseDetail.engineeringAllowance}"></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null}" class="dtime othsch" th:text="${loc.otherDetail.engineeringAllowance}"></td>
+            <td th:unless="${loc.otherDetail != null}" class="dtime othsch">&nbsp;</td>
+            <td th:if="${loc.baseDetail != null}" class="dtime basesch" th:text="${loc.baseDetail.pathingAllowance}"></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null}" class="dtime othsch" th:text="${loc.otherDetail.pathingAllowance}"></td>
+            <td th:unless="${loc.otherDetail != null}" class="dtime othsch">&nbsp;</td>
+            <td th:if="${loc.baseDetail != null}" class="dtime basesch" th:text="${loc.baseDetail.performanceAllowance}"></td>
+            <td th:unless="${loc.baseDetail != null}" class="dtime basesch">&nbsp;</td>
+            <td th:if="${loc.otherDetail != null}" class="dtime othsch" th:text="${loc.otherDetail.performanceAllowance}"></td>
+            <td th:unless="${loc.otherDetail != null}" class="dtime othsch">&nbsp;</td>
+
+        </tr>
+    </tbody>
+</table>
+
+<div th:replace="~{fragments/basic.html :: footer}"></div>
+</body>
+</html>

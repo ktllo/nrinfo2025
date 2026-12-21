@@ -5,6 +5,8 @@ import org.leolo.nrinfo.dto.response.ScheduleSearchResult;
 import org.leolo.nrinfo.dto.response.TrainSchedule;
 import org.leolo.nrinfo.dto.response.TrainScheduleEntry;
 import org.leolo.nrinfo.dto.response.TrainScheduleSummary;
+import org.leolo.nrinfo.dto.response.schedule.ScheduleDiff;
+import org.leolo.nrinfo.dto.response.schedule.ScheduleDiffEntry;
 import org.leolo.nrinfo.enums.OperatingCharacteristic;
 import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.exception.OperationNotPermittedException;
@@ -29,6 +31,7 @@ import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/schedule")
@@ -504,6 +507,106 @@ public class ScheduleController {
         }
         userScheduleService.unstarSchedule(scheduleUUID, parsedDate);
         return ResponseEntity.ok(Map.of("result","success"));
+    }
+
+    @RequestMapping(
+            value = "{uid}/{date}/diff",
+            method = RequestMethod.GET
+    )
+    public ResponseEntity<?> getSchedules(
+            @PathVariable("uid") String uid,
+            @PathVariable("date") String date,
+            @RequestParam(value = "mode", required = false, defaultValue = "") String mode
+    ) {
+        Date parsedDate = null;
+        try {
+            parsedDate = new SimpleDateFormat("yyyy-MM-dd").parse(date);
+        } catch (ParseException e) {
+            //Bad input
+            return ResponseUtil.buildBadRequestResponse("Invalid date format");
+        }
+        UUID overlayUUID = null;
+        UUID baseUUID = null;
+        try {
+            overlayUUID = scheduleService.getScheduleUUID(uid, parsedDate);
+            baseUUID = scheduleService.getBaseScheduleUUID(uid, parsedDate);
+        } catch (SQLException e) {
+            log.error("Error while getting schedule UUID - {}", e.getMessage(), e);
+            return ResponseUtil.buildFullErrorResponse("Database error", "There are issue retrieving data. Try again later.");
+        }
+        log.debug("Base: {}, overlay: {}", baseUUID, overlayUUID);
+        if (baseUUID == null || overlayUUID == null) {
+            log.error("One of the UUID is null!");
+            return ResponseUtil.buildFullErrorResponse("Unknown error", "An unknown error occurred.");
+        }
+        ScheduleDiff scheduleDiff = null;
+        try {
+            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, overlayUUID, ScheduleService.JSON_DIFF_TIME_FORMATTER);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } catch (NullPointerException e) {
+            log.warn("Seems that the schedule does not exist");
+            return ResponseUtil.buildNotFoundResponse();
+        }
+        if ("simple".equalsIgnoreCase(mode)) {
+            scheduleDiff.setLocations(scheduleDiff.getLocations().stream().filter(
+                    ScheduleDiffEntry::isDifferent
+            ).collect(Collectors.toList()));
+        }
+        return ResponseEntity.ok(scheduleDiff);
+    }
+
+    @RequestMapping(
+            value = "diff",
+            method = RequestMethod.POST
+    )
+    public ResponseEntity<?> diff(
+            @RequestBody org.leolo.nrinfo.dto.request.ScheduleDiff diff,
+            @RequestParam(value = "mode", required = false, defaultValue = "") String mode
+    ) {
+        if (!diff.validate()) {
+            return ResponseUtil.buildBadRequestResponse("Invalid format");
+        }
+        Date baseDate = null;
+        Date otherDate = null;
+        try {
+            baseDate = new SimpleDateFormat("yyyy-MM-dd").parse(diff.getBaseDate());
+            otherDate = new SimpleDateFormat("yyyy-MM-dd").parse(diff.getOtherDate());
+        } catch (ParseException e) {
+            //Bad input
+            return ResponseUtil.buildBadRequestResponse("Invalid date format");
+        }
+        UUID baseUUID = null;
+        UUID otherUUID = null;
+        try {
+            baseUUID = scheduleService.getScheduleUUID(diff.getBaseUid(), baseDate);
+            otherUUID = scheduleService.getScheduleUUID(diff.getOtherUid(), otherDate);
+        } catch (SQLException e) {
+            log.error("Error while getting schedule UUID - {}", e.getMessage(), e);
+            return ResponseUtil.buildFullErrorResponse("Database error", "There are issue retrieving data. Try again later.");
+        }
+        if (baseUUID == null) {
+            return ResponseUtil.buildBadRequestResponse("Cannot find base schedule");
+        }
+        if (otherUUID == null) {
+            return ResponseUtil.buildBadRequestResponse("Cannot find other schedule");
+        }
+
+        ScheduleDiff scheduleDiff = null;
+        try {
+            scheduleDiff = scheduleService.getScheduleDifference(baseUUID, otherUUID, ScheduleService.JSON_DIFF_TIME_FORMATTER);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } catch (NullPointerException e) {
+            log.warn("Seems that the schedule does not exist");
+            return ResponseUtil.buildNotFoundResponse();
+        }
+        if ("simple".equalsIgnoreCase(mode)) {
+            scheduleDiff.setLocations(scheduleDiff.getLocations().stream().filter(
+                    ScheduleDiffEntry::isDifferent
+            ).collect(Collectors.toList()));
+        }
+        return ResponseEntity.ok(scheduleDiff);
     }
 
 }

@@ -10,12 +10,15 @@ import org.leolo.nrinfo.dto.request.ScheduleSearch;
 import org.leolo.nrinfo.dto.response.ScheduleSearchResult;
 import org.leolo.nrinfo.dto.response.TrainScheduleEntry;
 import org.leolo.nrinfo.dto.response.TrainScheduleSummary;
+import org.leolo.nrinfo.dto.response.schedule.ScheduleDiff;
+import org.leolo.nrinfo.dto.response.schedule.ScheduleDiffEntry;
 import org.leolo.nrinfo.enums.PowerType;
 import org.leolo.nrinfo.enums.TrainCategory;
 import org.leolo.nrinfo.model.ScheduleAssociation;
 import org.leolo.nrinfo.model.ScheduleDetail;
 import org.leolo.nrinfo.model.Tiploc;
 import org.leolo.nrinfo.util.CommonUtil;
+import org.leolo.nrinfo.util.DateUtil;
 import org.leolo.nrinfo.util.DummyDurationFormatter;
 import org.leolo.nrinfo.util.MiscUtil;
 import org.slf4j.Logger;
@@ -25,7 +28,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import scala.Tuple2;
 
-import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.text.SimpleDateFormat;
@@ -543,6 +545,43 @@ public class ScheduleService {
         return filteredSearchResults;
     }
 
+    public TrainScheduleSummary fillSummary(org.leolo.nrinfo.model.Schedule schedule) throws SQLException {
+        return fillSummary(schedule, JSON_DIFF_TIME_FORMATTER);
+    }
+
+    public TrainScheduleSummary fillSummary(org.leolo.nrinfo.model.Schedule schedule, ScheduleDiffTimeFormatter formatter) throws SQLException {
+        TrainScheduleSummary trainSchedule = new TrainScheduleSummary();
+        TreeSet<String> tiplocs = new TreeSet<>();
+        for (ScheduleDetail sd: schedule.getDetailList()) {
+            tiplocs.add(sd.getLocation());
+        }
+        Map<String, Tiploc> locations = tiplocService.getTiplocsByTiplocCodes(tiplocs);
+        trainSchedule.setTrainUid(schedule.getTrainUid());
+        trainSchedule.setTrainOperator(getTrainOperatorName(schedule.getOperator()));
+        trainSchedule.setTrainType(TrainCategory.getTrainCategory(schedule.getTrainCategory()).getDisplayName());
+        DummyDurationFormatter fullTime = new DummyDurationFormatter();
+        if (!tiplocs.isEmpty()) {
+            ScheduleDetail firstLocation = schedule.getDetailList().getFirst();
+            ScheduleDetail lastLocation = schedule.getDetailList().getLast();
+            trainSchedule.setOrigin(locations.get(firstLocation.getLocation()).getTiplocCode());
+            trainSchedule.setDestination(locations.get(lastLocation.getLocation()).getTiplocCode());
+            trainSchedule.setOriginDisplayName(tiplocService.getDisplayNameByTiplocCode(trainSchedule.getOrigin()));
+            trainSchedule.setDestinationDisplayName(tiplocService.getDisplayNameByTiplocCode(trainSchedule.getDestination()));
+            if (firstLocation.getPublicDepartureTime() == null) {
+                trainSchedule.setDepartureTime(formatter.formatTime(firstLocation.getDepartureTime()));
+            } else {
+                trainSchedule.setDepartureTime(formatter.formatTime(firstLocation.getPublicDepartureTime()));
+            }
+            if (lastLocation.getPublicArrivalTime() == null) {
+                trainSchedule.setArrivalTime(formatter.formatTime(lastLocation.getArrivalTime()));
+            } else {
+                trainSchedule.setArrivalTime(formatter.formatTime(lastLocation.getPublicArrivalTime()));
+            }
+        }
+        trainSchedule.setSignalHeadcode(schedule.getSignalHeadcode());
+        return trainSchedule;
+    }
+
     public TrainScheduleSummary fillSummary(org.leolo.nrinfo.model.Schedule schedule, Date parsedDate) throws SQLException {
         TrainScheduleSummary trainSchedule = new TrainScheduleSummary();
         TreeSet<String> tiplocs = new TreeSet<>();
@@ -622,5 +661,163 @@ public class ScheduleService {
         return entry;
     }
 
+    public ScheduleDiff getScheduleDifference(UUID base, UUID other, ScheduleDiffTimeFormatter formatter) throws SQLException {
+        if (base == null || other == null) {
+            throw new NullPointerException();
+        }
+        ScheduleDiff diff = new ScheduleDiff();
+        org.leolo.nrinfo.model.Schedule baseSchedule;
+        org.leolo.nrinfo.model.Schedule overlaySchedule;
+        baseSchedule = getScheduleByUUID(base);
+        overlaySchedule = getScheduleByUUID(other);
+        if (baseSchedule == null || overlaySchedule == null) {
+            log.warn("No schedule found for base or overlay");
+            throw new NullPointerException();
+        }
+        diff.setBaseSummary(fillSummary(baseSchedule, WEB_DIFF_TIME_FORMATTER));
+        diff.setOtherSummary(fillSummary(overlaySchedule, WEB_DIFF_TIME_FORMATTER));
+        List<String> basePoints = getTimingPoints(baseSchedule);
+        List<String> overlayPoints = getTimingPoints(overlaySchedule);
+        if (basePoints.equals(overlayPoints)) {
+            log.debug("They have same list of timing points");
+            //We can do this in a simple way
+            for (int i=0; i<basePoints.size() && i<overlayPoints.size(); i++) {
+                ScheduleDiffEntry scheduleDiffEntry = new ScheduleDiffEntry();
+                ScheduleDetail baseEntry = baseSchedule.getDetailList().get(i);
+                ScheduleDetail overlayEntry = overlaySchedule.getDetailList().get(i);
+                Tiploc tiploc = tiplocService.getTiplocByTiplocCode(baseEntry.getLocation());
+                if (tiploc == null) {
+                    log.warn("No tiploc record found for location {}", baseEntry.getLocation());
+                } else {
+                    scheduleDiffEntry.setTiplocCode(tiploc.getTiplocCode());
+                    scheduleDiffEntry.setLocationName(tiploc.getDescription());
+                    scheduleDiffEntry.setCrsCode(tiploc.getCrsCode());
+                    scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
+                }
+                scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry, formatter));
+                scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry, formatter));
+                diff.getLocations().add(scheduleDiffEntry);
+            }
+        } else {
+            List<String> mergedList = CommonUtil.mergeList(basePoints, overlayPoints);
+            int baseIdx = 0;
+            int overlayIdx = 0;
+            for (String tiplocCode : mergedList) {
+                ScheduleDiffEntry scheduleDiffEntry = new ScheduleDiffEntry();
+                ScheduleDetail baseEntry = getDetailEntryIfMatch(baseSchedule.getDetailList(), baseIdx, tiplocCode);
+                ScheduleDetail overlayEntry = getDetailEntryIfMatch(overlaySchedule.getDetailList(), overlayIdx, tiplocCode);
+                if (baseEntry != null) {
+                    Tiploc tiploc = tiplocService.getTiplocByTiplocCode(baseEntry.getLocation());
+                    if (tiploc == null) {
+                        log.warn("No tiploc record found for location {}", baseEntry.getLocation());
+                    } else {
+                        scheduleDiffEntry.setTiplocCode(tiploc.getTiplocCode());
+                        scheduleDiffEntry.setLocationName(tiploc.getDescription());
+                        scheduleDiffEntry.setCrsCode(tiploc.getCrsCode());
+                        scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
+                    }
+                    scheduleDiffEntry.setBaseDetail(fillEntryDiffEntryDetail(baseEntry, formatter));
+                    baseIdx++;
+                }
+                if (overlayEntry != null) {
+                    overlayIdx++;
+                    scheduleDiffEntry.setOtherDetail(fillEntryDiffEntryDetail(overlayEntry, formatter));
+                    if (baseEntry == null) {
+                        Tiploc tiploc = tiplocService.getTiplocByTiplocCode(overlayEntry.getLocation());
+                        if (tiploc == null) {
+                            log.warn("No tiploc record found for location {}", overlayEntry.getLocation());
+                        } else {
+                            scheduleDiffEntry.setTiplocCode(tiploc.getTiplocCode());
+                            scheduleDiffEntry.setLocationName(tiploc.getDescription());
+                            scheduleDiffEntry.setCrsCode(tiploc.getCrsCode());
+                            scheduleDiffEntry.setDisplayName(tiplocService.getDisplayNameByTiplocCode(tiploc.getTiplocCode()));
+                        }
+                    }
+                }
+                diff.getLocations().add(scheduleDiffEntry);
+            }
+        }
+        return diff;
+    }
 
+    private ScheduleDetail getDetailEntryIfMatch(List<ScheduleDetail> list, int idx, String tiplocCode) {
+        if (idx >= list.size()) {
+            return null;
+        }
+        ScheduleDetail detail = list.get(idx);
+        if (detail.getLocation().equals(tiplocCode)) {
+            return detail;
+        }
+        return null;
+    }
+
+    private List<String> getTimingPoints(org.leolo.nrinfo.model.Schedule schedule) {
+        if (schedule == null || schedule.getDetailList() == null) {
+            return new ArrayList<>(0);
+        }
+        List<String> list = new ArrayList<>(schedule.getDetailList().size());
+        for (ScheduleDetail detail : schedule.getDetailList()) {
+            list.add(detail.getLocation());
+        }
+        return list;
+    }
+
+    private ScheduleDiffEntry.EntryDetail fillEntryDiffEntryDetail(ScheduleDetail detail, ScheduleDiffTimeFormatter formatter) {
+        ScheduleDiffEntry.EntryDetail diffEntry = new ScheduleDiffEntry.EntryDetail();
+
+        //WTT
+        diffEntry.setWttArrivalTime(formatter.formatTime(detail.getArrivalTime()));
+        diffEntry.setWttPassTime(formatter.formatTime(detail.getPassTime()));
+        diffEntry.setWttDepartureTime(formatter.formatTime(detail.getDepartureTime()));
+        //GBTT
+        diffEntry.setGbttArrivalTime(formatter.formatTime(detail.getPublicArrivalTime()));
+        diffEntry.setGbttDepartureTime(formatter.formatTime(detail.getPublicDepartureTime()));
+
+        //Line/Path
+        diffEntry.setPath(detail.getPath());
+        diffEntry.setPlatform(detail.getPlatform());
+        diffEntry.setLine(detail.getLine());
+
+        //Allowance
+        diffEntry.setEngineeringAllowance(formatter.formatAllowance(detail.getEngineeringAllowance()));
+        diffEntry.setPathingAllowance(formatter.formatAllowance(detail.getPathingAllowance()));
+        diffEntry.setPerformanceAllowance(formatter.formatAllowance(detail.getPerformanceAllowance()));
+
+
+        return diffEntry;
+    }
+
+    public static interface ScheduleDiffTimeFormatter {
+
+        String formatTime(Duration duration);
+        String formatAllowance(Duration duration);
+
+    }
+
+    public static final ScheduleDiffTimeFormatter JSON_DIFF_TIME_FORMATTER = new ScheduleDiffTimeFormatter() {
+        @Override
+        public String formatTime(Duration duration) {
+            return CommonUtil.formatTime(duration, true);
+        }
+
+        @Override
+        public String formatAllowance(Duration duration) {
+            return CommonUtil.formatTime(duration, false);
+        }
+    };
+
+    public static final ScheduleDiffTimeFormatter WEB_DIFF_TIME_FORMATTER = new ScheduleDiffTimeFormatter() {
+        @Override
+        public String formatTime(Duration duration) {
+            return DateUtil.formatScheduleTime(duration);
+        }
+
+        @Override
+        public String formatAllowance(Duration duration) {
+            if (duration == null) {
+                return "";
+            }
+            return String.format("%s%s", duration.toMinutes()>0?duration.toMinutes():"", duration.toSecondsPart()==0?"":"½");
+        }
+    };
 }
