@@ -8,6 +8,15 @@ import java.util.function.BiPredicate;
 
 public class CommonUtil {
 
+    private static final String [] ALWAYS_LOWER_CASE_NAME = {
+            "in",
+            "under",
+            "by",
+            "on",
+            "les",
+            "en",
+            "le"
+    };
 
     private static com.fasterxml.uuid.NoArgGenerator UUIDGenerators = null;
     public static byte[] uuidToBytes(UUID uuid) {
@@ -51,6 +60,7 @@ public class CommonUtil {
         }
         StringBuilder sb = new StringBuilder();
         boolean capitalize = true;
+        boolean hasHyphen = false;
         for (char ch: s.toCharArray()) {
             if (capitalize) {
                 sb.append(Character.toUpperCase(ch));
@@ -58,9 +68,30 @@ public class CommonUtil {
                 sb.append(Character.toLowerCase(ch));
             }
             capitalize = switch (ch) {
-                case '(', ')', '.', '&' -> true;
+                case '(', ')', '.', '&', '-' -> true;
                 default -> Character.isWhitespace(ch);
             };
+            if (ch == '-') {
+                hasHyphen = true;
+            }
+        }
+        if (hasHyphen) {
+            //Split it into tokens, and uncapitalize if it is one of the preposition
+            String round1Result = sb.toString();
+            String[] tokens = round1Result.split("-");
+            sb = new StringBuilder();
+tokens:     for (String token: tokens) {
+                if (!sb.isEmpty()) {
+                    sb.append('-');
+                }
+                for (String word: ALWAYS_LOWER_CASE_NAME) {
+                    if (word.equalsIgnoreCase(token)) {
+                        sb.append(word);
+                        continue tokens;
+                    }
+                }
+                sb.append(token);
+            }
         }
         return sb.toString();
     }

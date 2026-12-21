@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class TiplocService {
@@ -23,6 +25,37 @@ public class TiplocService {
     private TreeMap<String, String> displayNameCache = new TreeMap<>();
 
     private TreeMap<String, String> crsCache = new TreeMap<>();
+
+    public static final String [] FIXED_CASE_NAME_TOKENS = {
+            "GBRf",
+            "CE",
+            "HL",
+            "LL",
+            "CTRL",
+            "FH",
+            "FHH",
+            "FLHH",
+            "SNCF",
+            "SNCB",
+            "EWS",
+            "LT",
+            "MoD",
+            "FLHH",
+            "DRS",
+            "LUL",
+            "LRT",
+            "LMD",
+            "RSMD",
+            "GPL",
+            "SBB",
+            "GB",
+            "DB",
+            "TMO",
+            "HHR",
+            "LP",
+            "CVL",
+            "LHS"
+    };
 
     @Scheduled(fixedRate = 3600_000)
     public void clearCache() {
@@ -109,6 +142,32 @@ public class TiplocService {
             if (idx != -1) {
                 displayName = displayName.substring(0, idx + 6) + displayName.substring(idx + 6).toUpperCase();
             }
+            Pattern sigPattern = Pattern.compile("[A-Za-z]+[0-9]+");
+            displayName = sigPattern.matcher(displayName).replaceAll(matchResult -> matchResult.group().toUpperCase());
+            String [] tokens = displayName.split(" ");
+            StringBuilder sb = new StringBuilder();
+tokens:     for (String token : tokens) {
+                boolean wrapped = token.startsWith("(") && token.endsWith(")");
+                if (wrapped) {
+                    token = token.substring(1, token.length() - 1);
+                }
+                for (String fixedCaseToken: FIXED_CASE_NAME_TOKENS) {
+                    if (token.equalsIgnoreCase(fixedCaseToken)) {
+                        if (wrapped) {
+                            sb.append("(").append(fixedCaseToken).append(") ");
+                        } else {
+                            sb.append(fixedCaseToken).append(" ");
+                        }
+                        continue tokens;
+                    }
+                }
+                if (wrapped) {
+                    sb.append("(").append(token).append(") ");
+                } else {
+                    sb.append(token).append(" ");
+                }
+            }
+            displayName = sb.toString().strip();
             displayNameCache.put(tiplocCode, displayName);
             return displayName;
         } catch (SQLException e) {

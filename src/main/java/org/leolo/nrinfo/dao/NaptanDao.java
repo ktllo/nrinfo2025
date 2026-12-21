@@ -177,4 +177,58 @@ public class NaptanDao extends BaseDao{
             logger.info("Inserted {} and updated {} NaPTAN record(s) in {} ms", inserted, updated, endTime - startTime);
         }
     }
+
+    public Naptan getNaptanByAtocCode(String atocCode) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement ps = connection.prepareStatement(
+                        """
+                            SELECT
+                                *
+                            FROM
+                                naptan_stoppoint
+                            WHERE
+                                atoc_code = ?
+                            """
+                )
+        ) {
+            ps.setString(1, atocCode);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return parseNaptan(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    private Naptan parseNaptan(ResultSet naptanCode) throws SQLException {
+        Naptan naptan = new Naptan();
+        naptan.setAtocCode(naptanCode.getString(1));
+        naptan.setNaptanCode(naptanCode.getString(2));
+        naptan.setPlateCode(naptanCode.getString(3));
+        naptan.setCleardownCode(naptanCode.getString(4));
+        naptan.setCommonName(naptanCode.getString(5));
+        naptan.setShortCommonName(naptanCode.getString(6));
+        naptan.setLandmark(naptanCode.getString(7));
+        naptan.setStreet(naptanCode.getString(8));
+        naptan.setCrossing(naptanCode.getString(9));
+        naptan.setIndicator(naptanCode.getString(10));
+        naptan.setBearing(naptanCode.getString(11));
+        naptan.setNptgCode(naptanCode.getString(12));
+        naptan.setTown(naptanCode.getString(13));
+        naptan.setSuburb(naptanCode.getString(14));
+        naptan.setCountry(naptanCode.getString(15));
+        naptan.setLocalityCentre(naptanCode.getString(16));
+        naptan.setGridType(naptanCode.getString(17));
+        naptan.setEasting(naptanCode.getInt(18));
+        naptan.setNorthing(naptanCode.getInt(19));
+        naptan.setLongitude(naptanCode.getDouble(20));
+        naptan.setLatitude(naptanCode.getDouble(21));
+        naptan.setStopType(naptanCode.getString(22));
+        naptan.setBusStopType(naptanCode.getString(23));
+        naptan.setUpdatedDate(naptanCode.getDate(24));
+        naptan.setRevisionNumber(naptanCode.getInt(25));
+        return naptan;
+    }
 }

@@ -399,7 +399,7 @@ public class ReportService {
                     } catch (ClassNotFoundException e) {
                         throw new IllegalArgumentException("Report class " + report.reportExecName() + " does not exist");
                     } catch (Exception e) {
-                        logger.warn("[ERROR] Report {} - {}", reportId, e.getMessage());
+                        logger.warn("[ERROR] Report {} - {}", reportId, e.getMessage(),e);
                         throw new RuntimeException(e);
                     }
                 } else if ("special".equalsIgnoreCase(report.reportMode())) {
