@@ -517,4 +517,30 @@ public class TiplocDao extends BaseDao{
         }
     }
 
+    public List<Tiploc> getTiplocsByOffsets(int offset, int limit) throws SQLException {
+        log.debug("Getting tiplocs from offset {} limit {}", offset, limit);
+        List<Tiploc> tiplocs = new ArrayList<>();
+        try (
+                Connection connection = ds.getConnection();
+                PreparedStatement ps = connection.prepareStatement(
+                        """
+                            SELECT
+                                *
+                            FROM
+                                tiploc
+                            LIMIT ?,?
+                            """
+                )
+        ) {
+            ps.setInt(1, offset);
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    tiplocs.add(parseResultSet(rs));
+                }
+            }
+        }
+        return tiplocs;
+    }
+
 }

@@ -70,6 +70,10 @@
 
     <logger name="org.thymeleaf.TemplateEngine.CONFIG" level="OFF"/>
 
+    <logger name="org.mariadb.jdbc.message.server.ErrorPacket" level="info">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+
     <root level="warn">
 <!--        <appender-ref ref="CONSOLE"/>-->
     </root>

@@ -16,6 +16,7 @@ public class CommonUtilTest {
     public void testToCamelCase() {
         assertEquals("Lorem Ipsum Dolor Sit Amet", CommonUtil.toCamelCase("Lorem Ipsum dolor sit amet"));
         assertEquals("Lorem Ipsum Dolor (Sit Amet)", CommonUtil.toCamelCase("Lorem Ipsum dolor (sit amet)"));
+        assertEquals("Burley-in-Wharfedale", CommonUtil.toCamelCase("BURLEY-IN-WHARFEDALE"));
         assertNull(CommonUtil.toCamelCase(null));
     }
 
