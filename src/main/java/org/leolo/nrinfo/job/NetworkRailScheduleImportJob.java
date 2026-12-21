@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Getter;
 import lombok.Setter;
+import org.leolo.nrinfo.cron.ScheduleCronJobs;
 import org.leolo.nrinfo.dao.DatabaseOperationResult;
 import org.leolo.nrinfo.dto.external.networkrail.Association;
 import org.leolo.nrinfo.dto.external.networkrail.Schedule;
@@ -45,9 +46,15 @@ public class NetworkRailScheduleImportJob extends AbstractJob {
     @Autowired private ConfigurationService configurationService;
     @Autowired private ScheduleService scheduleService;
 
+    @Autowired private ScheduleCronJobs scheduleCronJobs;
+
     @Getter
     @Setter
     private String url = FULL_URL;
+
+    @Getter
+    @Setter
+    private boolean rebuildCache = false;
 
     @Override
     public void run() {
@@ -114,6 +121,16 @@ public class NetworkRailScheduleImportJob extends AbstractJob {
             reSchedule = reSchedule.add(scheduleService.processScheduleBatch(schedules));
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+        jobService.writeMessage(this, "Finish loading schedules");
+        if (rebuildCache) {
+            jobService.writeMessage(this, "Triggering rebuild cache job in 60 seconds");
+            try {
+                Thread.sleep(60000);
+            } catch (InterruptedException e) {
+                logger.info("Interrupted while waiting for rebuild cache job, will trigger it now.");
+            }
+            scheduleCronJobs.buildCache();
         }
     }
 }
