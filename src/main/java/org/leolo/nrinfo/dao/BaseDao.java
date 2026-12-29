@@ -61,6 +61,14 @@ public abstract class BaseDao {
         }
     }
 
+    protected void setTimestamp(PreparedStatement ps,int pos, LocalDateTime val) throws SQLException {
+        if (val == null) {
+            ps.setNull(pos, Types.TIMESTAMP);
+        } else {
+            ps.setTimestamp(pos, new java.sql.Timestamp(val.toInstant(Constants.DEFAULT_TIMEZONE.getRules().getOffset(val)).toEpochMilli()));
+        }
+    }
+
     protected void setDate(PreparedStatement ps, int pos, java.util.Date val) throws SQLException {
         if (val == null) {
             ps.setNull(pos, Types.DATE);

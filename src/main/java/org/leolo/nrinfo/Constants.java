@@ -81,6 +81,10 @@ public class Constants {
         public static final int ADJUSTED_DATE_MINUS_DAY    = DATE_ADJUSTED_DURATION_MIUS_DAY | Types.DATE;
     }
 
+    public static class KeyValueStorageKeys {
+        public static final String RPL_LAST_UPDATE = "rpl_last_update";
+    }
+
     public static class AIPrompt {
         public static final String SYSTEM_PERFORMANCE_SUMMARY = """
                 Generate a brief summary of the performance of the following train operators

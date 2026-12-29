@@ -25,6 +25,7 @@ public class Job {
         jobClass = this.getClass().getName();
         submittedTime = new Date();
     }
+
     public Job(Runnable job) {
         jobId = CommonUtil.generateUUID();
         StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.*;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -276,5 +277,20 @@ public class KeyValueStorageService {
         }
         return CommonUtil.bytesToUUID(data);
     }
+
+    public void saveInstant(String key, Instant value) {
+        if (value != null) {
+            saveLong(key, value.getEpochSecond());
+        }
+    }
+
+    public Instant getInstant(String key) {
+        long epochSecond = getLong(key);
+        if (epochSecond == 0) {
+            return null;
+        }
+        return Instant.ofEpochSecond(epochSecond);
+    }
+
 
 }
