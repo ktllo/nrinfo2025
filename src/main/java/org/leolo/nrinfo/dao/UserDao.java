@@ -352,6 +352,118 @@ public class UserDao extends BaseDao{
         return roles;
     }
 
+    public String getUserGroup(int userId) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                ug.group_name
+                            FROM
+                                user u
+                                JOIN user_group ug ON u.group_id = ug.group_id
+                            """
+                )
+        ) {
+            preparedStatement.setInt(1, userId);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("group_name");
+                }
+            }
+        }
+        return null;
+    }
+
+    public List<String> getAllUserGroups(int userId) throws SQLException {
+        List<String> groups = new ArrayList<>();
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                ug.group_name
+                            FROM
+                                user u
+                                JOIN user_group ug ON u.group_id = ug.group_id
+                            UNION
+                            SELECT
+                                ug.group_name
+                            FROM
+                                user_other_group uog
+                                JOIN user_group ug ON uog.group_id = ug.group_id
+                            WHERE
+                                uog.user_id = ?
+                            """
+                )
+        ) {
+            preparedStatement.setInt(1, userId);
+            preparedStatement.setInt(2, userId);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                while (rs.next()) {
+                    groups.add(rs.getString(1));
+                }
+            }
+        }
+        return groups;
+    }
+
+    public boolean isUserMemberofGroup(int userId, int groupId) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                1
+                            FROM
+                                user u
+                            WHERE
+                                u.user_id = ?
+                                AND u.group_id = ?
+                            UNION
+                            SELECT
+                                1
+                            FROM
+                                user_other_group uog
+                            WHERE
+                                uog.user_id = ?
+                                AND uog.group_id
+                            """
+                )
+        ) {
+            preparedStatement.setInt(1, userId);
+            preparedStatement.setInt(2, groupId);
+            preparedStatement.setInt(3, userId);
+            preparedStatement.setInt(4, groupId);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public int getGroupIdByGroupName(String groupName) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                group_id
+                            FROM
+                                user_group
+                            WHERE group_name = ?
+                            """
+                )
+        ) {
+            preparedStatement.setString(1, groupName);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("group_id");
+                }
+            }
+        }
+        return -1;
+    }
+
     private User parseUser(ResultSet rs) throws SQLException {
         User user = new User();
         user.setUserId(rs.getInt("user_id"));

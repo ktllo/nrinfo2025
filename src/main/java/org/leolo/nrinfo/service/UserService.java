@@ -277,4 +277,33 @@ public class UserService {
             throw new RuntimeException(e);
         }
     }
+
+    @Deprecated
+    public String getUserGroup(int userId) {
+        try {
+            return userDao.getUserGroup(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public String getPrimaryGroupForUser(int userId) {
+        try {
+            return userDao.getUserGroup(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public List<String> getAllUserGroups(int userId) {
+        try {
+            return userDao.getAllUserGroups(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public int getGroupIdByGroupName(String groupName) {
+        return -1;
+    }
 }

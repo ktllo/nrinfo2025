@@ -47,6 +47,7 @@ public class Constants {
 
         public static final String GENERATE_REPORTS = "GEN_REPORT";
         public static final String GENERATE_ANY_REPORTS = "GEN_ANY_REPORT";
+        public static final String GENERIC_ADMIN = "GENERIC_ADMIN_FUNC";
     }
 
     public static class UserPreferences {
@@ -64,6 +65,8 @@ public class Constants {
         public static final String REPORT_GENERATION_THREAD_POOL_SIZE = "report.threadpool.size";
 
         public static final String MAX_REPORT_AGE = "report.max_age";
+
+        public static final String ADMIN_GROUP_NAME = "auth.admin_group_name";
     }
 
     public static class SQLTypes {

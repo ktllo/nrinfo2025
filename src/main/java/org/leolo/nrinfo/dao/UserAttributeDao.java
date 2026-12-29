@@ -11,7 +11,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -90,6 +92,52 @@ public class UserAttributeDao extends BaseDao {
             }
         }
         return attributeMap;
+    }
+
+    public Map<String, UserAttribute> getAllUserAttributeWithDefaultValue() throws SQLException {
+        Map<String, UserAttribute> attributeMap = new HashMap<>();
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                attribute_id, attribute_name, default_value
+                            FROM
+                                user_attribute
+                            """
+                );
+                ResultSet rs = preparedStatement.executeQuery()
+        ) {
+            while (rs.next()) {
+                UserAttribute userAttribute = new UserAttribute();
+                userAttribute.setAttributeId(rs.getInt("attribute_id"));
+                userAttribute.setAttributeName(rs.getString("attribute_name"));
+                userAttribute.setAttributeValue(rs.getString("default_value"));
+                attributeMap.put(rs.getString("attribute_name"), userAttribute);
+            }
+        }
+        return attributeMap;
+    }
+
+    public List<String> getAttributeIds() throws SQLException {
+        List<String> attributeIds = new ArrayList<>();
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(
+                        """
+                            SELECT
+                                attribute_id
+                            FROM 
+                                user_attribute
+                            """
+                );
+                ResultSet rs = preparedStatement.executeQuery()
+        ) {
+            while (rs.next()) {
+                attributeIds.add(rs.getString("attribute_id"));
+            }
+        }
+        return attributeIds;
     }
 
 }

@@ -130,6 +130,8 @@ public class AdminController {
             dto.setRole(userService.getUserRole(uid).stream().toList());
             dto.setPreference(userService.getUserPreference(uid));
             dto.setAttribute(userService.getUserAttribute(uid));
+            dto.setPrimaryGroup(userService.getPrimaryGroupForUser(uid));
+            dto.setGroup(userService.getAllUserGroups(uid));
             return ResponseEntity.status(HttpStatus.OK).body(Map.of("status", "success", "user", dto));
         } catch (Exception e) {
             logger.error("Error while getting user details - {}", e.getMessage(), e);

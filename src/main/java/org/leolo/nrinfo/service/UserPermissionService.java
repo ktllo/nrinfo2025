@@ -2,6 +2,7 @@ package org.leolo.nrinfo.service;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.leolo.nrinfo.Constants;
 import org.leolo.nrinfo.dao.UserDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,8 @@ public class UserPermissionService {
     @Autowired private CurrentUserService currentUserService;
     private final Object SYNC_TOKEN = new Object();
     private Logger logger = LoggerFactory.getLogger(UserPermissionService.class);
+    @Autowired
+    private UserService userService;
 
     private void checkCacheAge() {
         long maxAge = Long.parseLong(configurationService.getConfiguration("auth.permission_cache","120"))*1000;
@@ -83,11 +86,23 @@ public class UserPermissionService {
     /**
      * Get the user ID of the current user. <code>0</code> if the user is not authenticated
      *
-     * @see CurrentUserService.getUserId()
+     * @see CurrentUserService#getUserId()
      */
     @Deprecated
     public int getUserId() {
         return currentUserService.getUserId();
+    }
+
+    public boolean isAdmin() {
+        final int ADMIN_GROUP_ID = userService.getGroupIdByGroupName(configurationService.getString(Constants.Configuration.ADMIN_GROUP_NAME));
+        if (ADMIN_GROUP_ID == -1) {
+            return false;
+        }
+        try {
+            return userDao.isUserMemberofGroup(currentUserService.getUserId(), ADMIN_GROUP_ID);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

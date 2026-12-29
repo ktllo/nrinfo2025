@@ -21,5 +21,8 @@ public class User {
     @JsonInclude(JsonInclude.Include.NON_EMPTY) private Map<String, String> preference;
     @JsonInclude(JsonInclude.Include.NON_EMPTY) private Map<String, UserAttribute> attribute;
 
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) private List<String> group;
+    @JsonInclude(JsonInclude.Include.NON_NULL) private String primaryGroup;
+
 
 }
