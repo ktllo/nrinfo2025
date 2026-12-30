@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Import;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -109,6 +110,16 @@ public class KeyValueStorageServiceTest {
         assertTrue(keyValueStorageService.getBoolean(KEY));
         keyValueStorageService.saveBoolean(KEY, Boolean.FALSE);
         assertFalse(keyValueStorageService.getBoolean(KEY));
+    }
+
+    @Test void testSaveInstant() {
+        final String KEY = "testkey-instant-001";
+        Instant instant = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        Instant instant2 = instant.plus(Duration.ofSeconds(123456789));
+        keyValueStorageService.saveInstant(KEY, instant);
+        assertEquals(instant, keyValueStorageService.getInstant(KEY));
+        keyValueStorageService.saveInstant(KEY, instant2);
+        assertEquals(instant2, keyValueStorageService.getInstant(KEY));
     }
 
     static final Logger logger = LoggerFactory.getLogger(KeyValueStorageServiceTest.class);

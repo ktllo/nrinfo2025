@@ -262,5 +262,26 @@ public class JobDao extends BaseDao{
         return null;
     }
 
+    public boolean isJobExist(UUID uuid) throws SQLException {
+        try (
+                Connection connection = datasource.getConnection();
+                PreparedStatement ps = connection.prepareStatement(
+                        """
+                            SELECT
+                                1
+                            FROM
+                                job
+                            WHERE
+                                job_id = ?
+                            """
+                )
+        ) {
+            ps.setBytes(1, CommonUtil.uuidToBytes(uuid));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
 
 }

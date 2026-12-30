@@ -1,9 +1,11 @@
 package org.leolo.nrinfo.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+import org.leolo.nrinfo.dto.response.stoppoint.ReplacementBusStop;
 import org.leolo.nrinfo.model.Tiploc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +25,8 @@ public class DetailedStationSearchResult {
     private String nalco;
     private String stanox;
     private TreeMap<String, AssociatedCodes> associatedTiplocs = new TreeMap<>();
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<ReplacementBusStop> replacementBusStops = new ArrayList<>();
 
     @JsonIgnore private static Logger log = LoggerFactory.getLogger(DetailedStationSearchResult.class);
 

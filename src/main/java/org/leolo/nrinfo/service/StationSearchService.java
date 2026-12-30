@@ -1,8 +1,10 @@
 package org.leolo.nrinfo.service;
 
+import org.leolo.nrinfo.dao.ReplacementBusStopDao;
 import org.leolo.nrinfo.dao.TiplocDao;
 import org.leolo.nrinfo.dto.response.DetailedStationSearchResult;
 import org.leolo.nrinfo.dto.response.StationSearchResult;
+import org.leolo.nrinfo.model.ReplacementBusStop;
 import org.leolo.nrinfo.model.Tiploc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,8 @@ public class StationSearchService {
     private ResourceTransactionManager resourceTransactionManager;
     @Autowired
     private TiplocService tiplocService;
+    @Autowired
+    private ReplacementBusStopDao replacementBusStopDao;
 
     public List<StationSearchResult> simpleSearch(String query, int sizeLimit) {
         if (sizeLimit <= 0) {
@@ -132,12 +136,32 @@ public class StationSearchService {
                         dssr.addAssociatedTiploc(tiplocMap.get(assTiploc), DetailedStationSearchResult.AssociatedType.MANUAL_GROUP);
                     }
                 }
+                //Replacement bus stops
+                if (tiploc.getCrsCode() != null) {
+                    List<ReplacementBusStop> replacementBusStops = getReplacementBusStopsByCrsCode(tiploc.getCrsCode());
+                    dssr.setReplacementBusStops(new ArrayList<>());
+                    for (ReplacementBusStop replacementBusStop: replacementBusStops) {
+                        dssr.getReplacementBusStops().add(org.leolo.nrinfo.dto.response.stoppoint.ReplacementBusStop.convertFromModel(replacementBusStop));
+                    }
+                }
                 results.add(dssr);
             }
         } catch (SQLException e) {
             log.error("Error while getting detailed tiplocs - {}", e.getMessage(), e);
         }
         return results;
+    }
+
+    public List<ReplacementBusStop> getReplacementBusStopsByCrsCode(String crsCode) {
+        try {
+            return replacementBusStopDao.getReplacementBusStopByCrsCode(crsCode);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public List<ReplacementBusStop> getReplacementBusStopByTiploc(Tiploc tiploc) {
+        return getReplacementBusStopsByCrsCode(tiploc.getCrsCode());
     }
 
 }

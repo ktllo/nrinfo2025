@@ -6,6 +6,7 @@ import org.leolo.nrinfo.dto.response.JobMessage;
 import org.leolo.nrinfo.enums.JobMessageType;
 import org.leolo.nrinfo.model.Job;
 import org.leolo.nrinfo.model.JobRecord;
+import org.leolo.nrinfo.util.CommonUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Date;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -25,6 +27,8 @@ public class JobService {
     private Logger log = LoggerFactory.getLogger(JobService.class);
     @Autowired private ConfigurationService configurationService;
     @Autowired private JobDao jobDao;
+
+    public static final int MAX_UUID_GENERATION_ROUND = 100;
 
     private ExecutorService executor = null;
     private boolean initialized = false;
@@ -130,6 +134,25 @@ public class JobService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public UUID generateJobUUID(){
+        init();
+        UUID uuid;
+        int round = 0;
+        try {
+            do {
+                uuid = CommonUtil.generateUUID();
+                ++round;
+                if (!jobDao.isJobExist(uuid)) {
+                    return uuid;
+                }
+            } while (round <= MAX_UUID_GENERATION_ROUND);
+        } catch (SQLException e) {
+            log.error(e.getMessage());
+        }
+        log.warn("Falling back to type 4 UUID");
+        return UUID.randomUUID();
     }
 
 }

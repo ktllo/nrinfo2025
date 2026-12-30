@@ -194,4 +194,18 @@ public class JobController {
         return ResponseEntity.ok(Map.of("result","success","size",jobList.size(),"jobs",jobList));
     }
 
+    @RequestMapping("job/queue/rrl")
+    public ResponseEntity queueRRLJob() {
+        if (!authenticationService.isAuthenticated()) {
+            return ResponseUtil.buildUnauthorizedResponse();
+        }
+        if (!userPermissionService.hasPermission("NR_REF_DATA_LOAD")) {
+            return ResponseUtil.buildForbiddenResponse();
+        }
+        Job job = applicationContext.getBean(ReplacementBusDataJob.class);
+        job.setJobOwner(authenticationService.getUserId());
+        jobService.queueJob(job);
+        return ResponseEntity.ok(Map.of("result","success","jobId",job.getJobId()));
+    }
+
 }
