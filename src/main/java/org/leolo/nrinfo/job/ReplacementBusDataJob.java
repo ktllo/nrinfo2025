@@ -6,6 +6,7 @@ import org.leolo.nrinfo.dao.ReplacementBusStopDao;
 import org.leolo.nrinfo.dto.external.dft.*;
 import org.leolo.nrinfo.enums.JobMessageType;
 import org.leolo.nrinfo.model.Job;
+import org.leolo.nrinfo.service.ConfigurationService;
 import org.leolo.nrinfo.service.JobService;
 import org.leolo.nrinfo.service.KeyValueStorageService;
 import org.leolo.nrinfo.util.HttpRequestUtil;
@@ -38,6 +39,8 @@ public class ReplacementBusDataJob extends AbstractJob {
     private ObjectMapper objectMapper;
     @Autowired
     private ReplacementBusStopDao replacementBusStopDao;
+    @Autowired
+    private ConfigurationService configurationService;
 
     @Override
     public void run() {
@@ -46,7 +49,10 @@ public class ReplacementBusDataJob extends AbstractJob {
             Instant lastUpdatedTime = keyValueStorageService.getInstant(Constants.KeyValueStorageKeys.RPL_LAST_UPDATE);
             log.debug("Going to check last finished time via API");
             Instant apiLastUpdate = getLastFinishedTime();
-            if (lastUpdatedTime != null) {
+            if (
+                    lastUpdatedTime != null &&
+                    configurationService.getBoolean(Constants.Configuration.FORCE_REPLACEMENT_BUS_JOB_DOWNLOAD, false)
+            ) {
                 if (Duration.between(lastUpdatedTime, apiLastUpdate).toSeconds() < 60) {
                     log.info("Data not updated. Skipping update");
                     return;

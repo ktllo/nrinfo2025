@@ -64,6 +64,8 @@ public class Constants {
         public static final String REPORT_GENERATION_THREAD_POOL_SIZE = "report.threadpool.size";
 
         public static final String MAX_REPORT_AGE = "report.max_age";
+
+        public static final String FORCE_REPLACEMENT_BUS_JOB_DOWNLOAD = "job.rrl.force";
     }
 
     public static class SQLTypes {
