@@ -1,5 +1,6 @@
 package org.leolo.nrinfo.dao;
 
+import org.leolo.nrinfo.model.ReplacementBusStop;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,9 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Repository
 public class ReplacementBusStopDao extends BaseDao {
@@ -88,6 +92,50 @@ public class ReplacementBusStopDao extends BaseDao {
                 ps.executeUpdate();
             }
         }
+    }
+
+    public List<ReplacementBusStop> getReplacementBusStopByCrsCode(String crs) throws SQLException {
+        List<ReplacementBusStop> stops = new ArrayList<ReplacementBusStop>();
+        try (
+                Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(
+                        """
+                            SELECT
+                                *
+                            FROM
+                                replacement_bus_stop
+                            WHERE
+                                crs_code = ?
+                            """
+                )
+        ) {
+            ps.setString(1, crs);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    stops.add(parseReplacementBusStop(rs));
+                }
+            }
+        }
+        return stops;
+    }
+
+    private ReplacementBusStop parseReplacementBusStop(ResultSet rs) throws SQLException {
+        ReplacementBusStop stop = new ReplacementBusStop();
+        stop.setAtcoCode(rs.getString("atoc_code"));
+        stop.setCommonName(rs.getString("commonName"));
+        stop.setDescription(rs.getString("description"));
+        stop.setStreet(rs.getString("street"));
+        stop.setNptgRef(rs.getString("nptgReference"));
+        stop.setGridType(rs.getString("grid_type"));
+        stop.setEasting(rs.getInt("easting"));
+        stop.setNorthing(rs.getInt("northing"));
+        stop.setLongitude(rs.getDouble("longitude"));
+        stop.setLatitude(rs.getDouble("latitude"));
+        stop.setStopType(rs.getString("stop_type"));
+        stop.setCrsRef(rs.getString("crs_code"));
+        stop.setSfoCode(rs.getString("sfo_code"));
+        stop.setMarkedStopAtocCode(rs.getString("marked_stop_atoc_code"));
+        return stop;
     }
 
 }
