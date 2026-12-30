@@ -5,7 +5,6 @@ import org.leolo.nrinfo.Constants;
 import org.leolo.nrinfo.dao.ReplacementBusStopDao;
 import org.leolo.nrinfo.dto.external.dft.*;
 import org.leolo.nrinfo.enums.JobMessageType;
-import org.leolo.nrinfo.model.Job;
 import org.leolo.nrinfo.service.ConfigurationService;
 import org.leolo.nrinfo.service.JobService;
 import org.leolo.nrinfo.service.KeyValueStorageService;
@@ -13,6 +12,7 @@ import org.leolo.nrinfo.util.HttpRequestUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 @Component
+@Scope("prototype")
 public class ReplacementBusDataJob extends AbstractJob {
 
     public static final String RRL_ENDPOINT_URL = "https://rrl.api.dft.gov.uk";
