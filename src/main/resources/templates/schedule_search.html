@@ -9,41 +9,11 @@
     <script th:replace="~{fragments/basic.html :: jqueryUI}"></script>
     <script language="JavaScript" src="lib/moment.js"></script>
     <script src="/scripts/main.js"></script>
+    <script th:replace="~{fragments/shared :: location_script('location', 'selected_location')}"></script>
     <script language="javascript">
         //User Preference and configuration
         const SHOW_HEADCODE = [[${show_headcode}]];
-        //Initialize the input
-        $(document).ready(function() {
-           $("#location").autocomplete({
-               minLength: 3,
-               source: function(request, response) {
-                   var inputTerm = request.term;
-                   $.ajax({
-                       url: "/api/stations/search?q="+inputTerm,
-                       method: "GET",
-                       success: function(data) {
-                           var resp = [];
-                           for (const station of data.result) {
-                               resp.push(station);
-                           }
-                           response(resp);
-                       },
-                       error: function(data) {
-                           response([]);
-                       }
-                   });
-               },
-               select: function(event, ui) {
-                   $('#selected_location').val(ui.item.tiplocCode);
-                   $('#location').val(ui.item.displayName);
-                   return false;
-               }
-           }).autocomplete("instance")._renderItem = function(q, data) {
-               var item = $("<li style='display: flow-root'>");
-               item.append("<div style='display: flow; float: left'>"+data.displayName+"</div>");
-               item.append("<div style='display: flow; float: right; font-size: small; z-index: -1;'>"+data.crsCode+"</div>");
-               return item.appendTo(q);
-           }
+        $(function() {
            $('#train_date').datepicker({
               dateFormat: "yy-mm-dd",
               autoclose: true,
@@ -325,8 +295,7 @@
         <tr>
             <th><label for="location">Location</label> </th>
             <td>
-                <input name="location" type="text" id="location">
-                <input name="selectedLocation" type="hidden" id="selected_location" value="">
+                <div th:replace="fragments/shared :: location_input('location', 'selected_location')"></div>
             </td>
             <td>
                 <span id="location_message" style="display: none;"></span>

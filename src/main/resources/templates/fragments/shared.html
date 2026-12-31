@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/html">
+<head>
+<script th:fragment="location_script(input_id, data_id)" type="text/javascript" th:inline="javascript">
+$(function(){
+    const input_id = '#'+[[${input_id}]];
+    const data_id = '#'+[[${data_id}]];
+    $(input_id).autocomplete({
+        minLength: 3,
+        source: function(request, response) {
+            var inputTerm = request.term;
+            $.ajax({
+                url: "/api/stations/search?q="+inputTerm,
+                method: "GET",
+                success: function(data) {
+                    if (data.status !== "success") {
+                        console.log("Error when making query");
+                        response([]);
+                        return;
+                    }
+                    var resp = [];
+                    for (const station of data.result) {
+                        resp.push(station);
+                    }
+                    response(resp);
+                },
+                error: function(jqXHR, text, error) {
+                    console.log(jqXHR, text, error);
+                    response([]);
+                }
+            });
+        },
+        select: function(event, ui) {
+            $(data_id).val(ui.item.tiplocCode);
+            $(input_id).val(ui.item.displayName);
+            return false;
+        }
+    }).autocomplete('instance')._renderItem = function(q, data) {
+        var item = $("<li style='display: flow-root'>");
+        item.append("<div style='display: flow; float: left'>"+data.displayName+"</div>");
+        item.append("<div style='display: flow; float: right; font-size: small; z-index: -1;'>"+data.crsCode+"</div>");
+        return item.appendTo(q);
+    };
+});
+</script>
+</head>
+<body>
+<div th:fragment="location_input(input_id, data_id)">
+    <input th:name="${input_id}" type="text" th:id="${input_id}">
+    <input th:name="${data_id}" type="hidden" th:id="${data_id}" value="">
+</div>
+</body>
+</html>
