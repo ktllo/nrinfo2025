@@ -3,6 +3,7 @@ package org.leolo.nrinfo.controller;
 import org.leolo.nrinfo.dto.response.DetailedStationSearchResult;
 import org.leolo.nrinfo.dto.response.StationSearchResult;
 import org.leolo.nrinfo.service.StationSearchService;
+import org.leolo.nrinfo.util.CommonUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,12 +29,14 @@ public class StationSearchController {
     public ResponseEntity search(
             @RequestParam(name="q") String query,
             @RequestParam(name="mode", defaultValue = "simple") String searchMode,
-            @RequestParam(name="size", defaultValue = "0") int size
+            @RequestParam(name="size", defaultValue = "0") int size,
+            @RequestParam(name="show_all", defaultValue = "no") String strShowAll
     ) {
-        log.debug("Station search query: {} in {} mode", query, searchMode);
+        boolean showAll = CommonUtil.parseBoolean(strShowAll, false);
+        log.debug("Station search query: {} in {} mode, showAll={}({})", query, searchMode, strShowAll,showAll);
         if ("simple".equals(searchMode)) {
             List<StationSearchResult> searchResults = null;
-            searchResults = stationSearchService.simpleSearch(query, size);
+            searchResults = stationSearchService.simpleSearch(query, size, showAll);
             if (searchResults != null) {
                 return ResponseEntity.ok(Map.of("status", "success", "result", searchResults));
             }

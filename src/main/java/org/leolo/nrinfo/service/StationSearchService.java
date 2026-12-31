@@ -38,15 +38,15 @@ public class StationSearchService {
     @Autowired
     private NaptanDao naptanDao;
 
-    public List<StationSearchResult> simpleSearch(String query, int sizeLimit) {
+    public List<StationSearchResult> simpleSearch(String query, int sizeLimit, boolean showAll) {
         if (sizeLimit <= 0) {
             sizeLimit = configurationService.getInt("schedule.default_size", 10);
         } else if (sizeLimit > configurationService.getInt("schedule.max_size", 500)) {
             throw new IllegalArgumentException("size limit exceeded");
         }
-        log.debug("Station search : \"{}\", simple mode, max size@ {}", query, sizeLimit);
+        log.debug("Station search : \"{}\", simple mode, max size@ {}, show all = {}", query, sizeLimit, showAll);
         try {
-            List<StationSearchResult> stationSearchResults =  tiplocDao.doSimpleSearch(query, sizeLimit, 0);
+            List<StationSearchResult> stationSearchResults =  tiplocDao.doSimpleSearch(query, sizeLimit, 0, showAll);
             for (StationSearchResult stationSearchResult : stationSearchResults) {
                 //Fill in associated TIPLOCs
                 stationSearchResult.getAssociatedTiploc().addAll(tiplocDao.findAssociatedTiplocs(stationSearchResult.getTiplocCode()));
@@ -58,7 +58,7 @@ public class StationSearchService {
         }
     }
     public List<StationSearchResult> simpleSearch(String query) {
-        return simpleSearch(query, configurationService.getInt("schedule.default_size", 10));
+        return simpleSearch(query, configurationService.getInt("schedule.default_size", 10), false);
     }
 
     public List<DetailedStationSearchResult> detailedSearch(String query, int sizeLimit) {

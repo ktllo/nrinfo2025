@@ -216,22 +216,21 @@ public class TiplocDao extends BaseDao{
         return tiplocs;
     }
 
+
     public List<StationSearchResult> doSimpleSearch(String query, int maxSize, int offSet) throws SQLException {
-        query = query.toUpperCase();
-        String processedQuery = query+"%";
-        List<StationSearchResult> results = new ArrayList<StationSearchResult>();
-        try (
-                Connection connection = ds.getConnection();
-                PreparedStatement ps = connection.prepareStatement(
-                        """
-                                ( 
-                                  SELECT tiploc_code, crs_code, tps_description, 0 AS rank 
-                                  FROM tiploc 
-                                  WHERE crs_code = ? 
+        return doSimpleSearch(query, maxSize, offSet, false);
+    }
+
+    private static final String SQL_SIMPLE_SEARCH_CRS_ONLY =
+                                """
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 0 AS `rank`
+                                  FROM tiploc
+                                  WHERE crs_code = ?
                                 )
-                                UNION ALL 
-                                ( 
-                                  SELECT tiploc_code, crs_code, tps_description, 1 AS rank
+                                UNION ALL
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 1 AS `rank`
                                   FROM tiploc
                                   WHERE crs_code IS NOT NULL
                                     AND tps_description = ?
@@ -239,24 +238,82 @@ public class TiplocDao extends BaseDao{
                                 )
                                 UNION ALL
                                 (
-                                  SELECT tiploc_code, crs_code, tps_description, 2 AS rank
+                                  SELECT tiploc_code, crs_code, tps_description, 2 AS `rank`
                                   FROM tiploc
                                   WHERE crs_code IS NOT NULL
                                     AND tps_description LIKE ?
                                     AND crs_code <> ?
-                                ) 
-                                ORDER BY rank, tps_description
+                                )
+                                ORDER BY `rank`, tps_description
                                 LIMIT ?,?
+                                """;
+
+    private static final String SQL_SIMPLE_SEARCH_ALL =
                                 """
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 0 AS `rank`
+                                  FROM tiploc
+                                  WHERE crs_code = ?
+                                )
+                                UNION ALL
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 1 AS `rank`
+                                  FROM tiploc
+                                  WHERE crs_code IS NOT NULL
+                                    AND tps_description = ?
+                                    AND crs_code <> ?
+                                )
+                                UNION ALL
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 2 AS `rank`
+                                  FROM tiploc
+                                  WHERE crs_code IS NOT NULL
+                                    AND tps_description LIKE ?
+                                    AND crs_code <> ?
+                                )
+                                UNION ALL
+                                ( 
+                                  SELECT tiploc_code, crs_code, tps_description, 3 AS `rank`
+                                  FROM tiploc
+                                  WHERE
+                                        tps_description = ?
+                                    AND crs_code IS NULL
+                                )
+                                UNION ALL
+                                (
+                                  SELECT tiploc_code, crs_code, tps_description, 4 AS `rank`
+                                  FROM tiploc
+                                  WHERE
+                                        tps_description LIKE ?
+                                    AND crs_code IS NULL
+                                ) 
+                                ORDER BY `rank`, tps_description
+                                LIMIT ?,?
+                                """;
+
+    public List<StationSearchResult> doSimpleSearch(String query, int maxSize, int offSet, boolean showAll) throws SQLException {
+        query = query.toUpperCase();
+        String processedQuery = query+"%";
+        List<StationSearchResult> results = new ArrayList<StationSearchResult>();
+        String sql = showAll?SQL_SIMPLE_SEARCH_ALL:SQL_SIMPLE_SEARCH_CRS_ONLY;
+        try (
+                Connection connection = ds.getConnection();
+                PreparedStatement ps = connection.prepareStatement(
+                    sql
                 )
         ) {
-            ps.setString(1, query);
-            ps.setString(2, processedQuery);
-            ps.setString(3, query);
-            ps.setString(4, processedQuery);
-            ps.setString(5, query);
-            ps.setInt(6, offSet);
-            ps.setInt(7, maxSize);
+            int pos = 0;
+            ps.setString(++pos, query);
+            ps.setString(++pos, query);
+            ps.setString(++pos, query);
+            ps.setString(++pos, processedQuery);
+            ps.setString(++pos, query);
+            if (showAll) {
+                ps.setString(++pos, query);
+                ps.setString(++pos, processedQuery);
+            }
+            ps.setInt(++pos, offSet);
+            ps.setInt(++pos, maxSize);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     results.add(new StationSearchResult(
