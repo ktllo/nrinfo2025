@@ -24,6 +24,10 @@ public class DetailedStationSearchResult {
     private String crsCode;
     private String nalco;
     private String stanox;
+
+    private Double latitude;
+    private Double longitude;
+
     private TreeMap<String, AssociatedCodes> associatedTiplocs = new TreeMap<>();
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<ReplacementBusStop> replacementBusStops = new ArrayList<>();

@@ -20,6 +20,8 @@ public class Constants {
         public static class Session {
             public static final String USER_ID = "auth_user_id";
         }
+
+        public static final String NAPTAN_CODE_PREFIX_FOR_TIPLOC_CODE = "9100";
     }
 
     public static class HTMLEntity {

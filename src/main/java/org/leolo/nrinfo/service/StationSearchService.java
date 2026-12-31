@@ -1,9 +1,11 @@
 package org.leolo.nrinfo.service;
 
+import org.leolo.nrinfo.dao.NaptanDao;
 import org.leolo.nrinfo.dao.ReplacementBusStopDao;
 import org.leolo.nrinfo.dao.TiplocDao;
 import org.leolo.nrinfo.dto.response.DetailedStationSearchResult;
 import org.leolo.nrinfo.dto.response.StationSearchResult;
+import org.leolo.nrinfo.model.Naptan;
 import org.leolo.nrinfo.model.ReplacementBusStop;
 import org.leolo.nrinfo.model.Tiploc;
 import org.slf4j.Logger;
@@ -31,6 +33,10 @@ public class StationSearchService {
     private TiplocService tiplocService;
     @Autowired
     private ReplacementBusStopDao replacementBusStopDao;
+    @Autowired
+    private StopPointService stopPointService;
+    @Autowired
+    private NaptanDao naptanDao;
 
     public List<StationSearchResult> simpleSearch(String query, int sizeLimit) {
         if (sizeLimit <= 0) {
@@ -64,17 +70,16 @@ public class StationSearchService {
         log.debug("Station search : \"{}\", detailed mode, max size@ {}", query, sizeLimit);
         List<DetailedStationSearchResult> results = new ArrayList<>();
         try {
-            //Part 1: Get the one that match the criteria
+            //Get the one that match the criteria
             List<Tiploc> tiplocs = tiplocDao.doDetailedSearch(query, sizeLimit, 0);
             log.debug("{} tiplocs found", tiplocs.size());
             HashMap<String, Tiploc> tiplocMap = new HashMap<>();
             HashSet<String> includedTiplocs = new HashSet<>();
-            //Part 2: Preload the cache with existing entries
+            //Preload the cache with existing entries
             for (Tiploc tiploc : tiplocs) {
                 tiplocMap.put(tiploc.getTiplocCode(), tiploc);
             }
-            //Part 3: Create the result object
-            //Part 4: Build the list of associated codes
+            //Build the list of associated codes
             for (Tiploc tiploc : tiplocs) {
                 if (includedTiplocs.contains(tiploc.getTiplocCode())) {
                     continue;
@@ -143,6 +148,12 @@ public class StationSearchService {
                     for (ReplacementBusStop replacementBusStop: replacementBusStops) {
                         dssr.getReplacementBusStops().add(org.leolo.nrinfo.dto.response.stoppoint.ReplacementBusStop.convertFromModel(replacementBusStop));
                     }
+                }
+                //Location detail
+                Naptan naptan = stopPointService.getNaptanByTiplocCode(tiploc.getTiplocCode());
+                if (naptan != null) {
+                    dssr.setLatitude(naptan.getLatitude()==0?null:naptan.getLatitude());
+                    dssr.setLongitude(naptan.getLongitude()==0?null:naptan.getLongitude());
                 }
                 results.add(dssr);
             }
